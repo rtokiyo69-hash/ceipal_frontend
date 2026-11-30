@@ -54,6 +54,14 @@ import { ApplicantStatuses } from './ApplicantStatuses';
 import { ApplicantConfiguration } from './ApplicantConfiguration';
 import { ApplicantNoticePeriods } from './ApplicantNoticePeriods';
 import { ApplicationStatuses } from './ApplicationStatuses';
+import { ApplicantCareerSite } from './ApplicantCareerSite';
+import { ApplicantCustomApplications } from './ApplicantCustomApplications';
+import { ApplicantDocumentTypes } from './ApplicantDocumentTypes';
+import { ApplicantPipelineStatuses } from './ApplicantPipelineStatuses';
+import { ApplicantProfileDownload } from './ApplicantProfileDownload';
+import { ApplicantResumeBuilder } from './ApplicantResumeBuilder';
+import { ApplicantSubmissionsAdmin } from './ApplicantSubmissionsAdmin';
+import { ApplicantCoverLetterConfiguration } from './ApplicantCoverLetterConfiguration';
 import {
   ApplicantClearanceTypesLookup,
   ApplicantDegreesLookup,
@@ -928,6 +936,22 @@ export const ApplicantList: React.FC = () => {
       <ApplicantNoticePeriods />
     ) : currentUser?.role === 'admin' && activeSubmodule === 'Application Statuses' ? (
       <ApplicationStatuses />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Career Site' ? (
+      <ApplicantCareerSite />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Custom Applications' ? (
+      <ApplicantCustomApplications />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Document Types' ? (
+      <ApplicantDocumentTypes />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Pipeline Statuses' ? (
+      <ApplicantPipelineStatuses />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Profile Download Notification' ? (
+      <ApplicantProfileDownload />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Resume Builder' ? (
+      <ApplicantResumeBuilder />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Submissions' ? (
+      <ApplicantSubmissionsAdmin />
+    ) : currentUser?.role === 'admin' && activeSubmodule === 'Cover Letter Configuration' ? (
+      <ApplicantCoverLetterConfiguration />
     ) : currentUser?.role === 'admin' && activeSubmodule === 'Applicant Lookups' && activeLookupCategory === 'Applicant Functions' ? (
       <ApplicantFunctionsLookup />
     ) : currentUser?.role === 'admin' && activeSubmodule === 'Applicant Lookups' && activeLookupCategory === 'Applicant Technologies' ? (
