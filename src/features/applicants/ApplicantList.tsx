@@ -152,7 +152,7 @@ export const ApplicantList: React.FC = () => {
   const [searchField, setSearchField] = useState('Search Any');
   const [searchMenuOpen, setSearchMenuOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(25);
+  const [pageSize, setPageSize] = useState(10);
   const [stageFilter, setStageFilter] = useState('All');
   const [experienceFilter, setExperienceFilter] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
@@ -580,9 +580,11 @@ export const ApplicantList: React.FC = () => {
   }, [filteredApplicants, sortConfig]);
   useEffect(() => { setCurrentPage(1); }, [search, searchField, stageFilter, experienceFilter, locationFilter, skillFilter, sourceFilter, recruiterFilter, activeView, folderFilter, quickFilters, filterRules, businessUnitFilter, gdprApprovedFilter]);
   const pageCount = Math.max(1, Math.ceil(filteredApplicants.length / pageSize));
-  const pageStart = filteredApplicants.length ? (currentPage - 1) * pageSize + 1 : 0;
-  const pageEnd = Math.min(currentPage * pageSize, filteredApplicants.length);
-  const visibleApplicants = sortedApplicants.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const safeCurrentPage = Math.min(currentPage, pageCount);
+  useEffect(() => { setCurrentPage((page) => Math.min(page, pageCount)); }, [pageCount]);
+  const pageStart = filteredApplicants.length ? (safeCurrentPage - 1) * pageSize + 1 : 0;
+  const pageEnd = Math.min(safeCurrentPage * pageSize, filteredApplicants.length);
+  const visibleApplicants = sortedApplicants.slice((safeCurrentPage - 1) * pageSize, safeCurrentPage * pageSize);
   const advancedCriteriaCount = [advancedCriteria.keywords, advancedCriteria.jobTitle, advancedCriteria.country, advancedCriteria.state, advancedCriteria.city, advancedCriteria.exclude, advancedCriteria.excludeJobTitle, advancedCriteria.applicantStatus, advancedCriteria.source, advancedCriteria.recruiter, advancedCriteria.workAuthorization, advancedCriteria.minExperience, advancedCriteria.maxExperience, advancedCriteria.applicantId, advancedCriteria.email, advancedCriteria.phone].filter(Boolean).length + advancedCriteria.terms.filter((term) => term.field && term.operator && (['Is Null', 'Is Not Null'].includes(term.operator) || term.value.trim())).length + (advancedCriteria.includeWithoutCountry ? 1 : 0);
   const hasAdvancedCriteria = advancedCriteriaCount > 0;
   const toggleSelected = (id: string) => setSelected((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
@@ -1062,7 +1064,7 @@ export const ApplicantList: React.FC = () => {
             </th>
           ) : (
             <>
-              <th className="sticky top-0 z-20 w-10 bg-[#FFFFFF] px-2 py-3 text-center shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155]"><Star className="mx-auto h-3.5 w-3.5" /></th>
+              <th className="sticky top-0 z-20 w-10 bg-[#FFFFFF] px-2 py-3 shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155]" />
               <th className="sticky top-0 z-20 w-10 bg-[#FFFFFF] px-2 py-3 shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155]" />
             </>
           )}
@@ -1201,10 +1203,9 @@ export const ApplicantList: React.FC = () => {
               </th>
             );
           })}
-          <th className="sticky top-0 z-20 bg-[#FFFFFF] px-3 py-3 text-right shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155] dark:text-slate-200">Actions</th>
         </tr></thead>
         <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#334155]">
-          {filteredApplicants.length === 0 ? <tr><td colSpan={4 + visibleColumns.length} className="p-10 text-center text-xs text-[#64748B]">No applicants match these filters. Try a different search or clear filters.</td></tr> : visibleApplicants.map((a) => {
+          {filteredApplicants.length === 0 ? <tr><td colSpan={3 + visibleColumns.length} className="p-10 text-center text-xs text-[#64748B]">No applicants match these filters. Try a different search or clear filters.</td></tr> : visibleApplicants.map((a) => {
             const missingDetails = getMissingApplicantDetails(a);
             const rowSubmissions = getSubmissionsForApplicant(a);
             const associatedJobTitle = a.assignedJobTitle || rowSubmissions[0]?.jobTitle || '';
@@ -1260,9 +1261,8 @@ export const ApplicantList: React.FC = () => {
               {Boolean((a.notes && a.notes.length > 0) || a.applicantRemarks || a.customFields?.notes) && <button type="button" title={`View applicant notes (${(a.notes?.length || 0) + (a.applicantRemarks ? 1 : 0)})`} aria-label={`View ${a.name} notes`} onClick={() => { setNotesDrawerApplicant(a); setNotesHistoryOpen(true); }} className="inline-flex items-center text-[#E69A19] hover:text-[#C57C0A]"><FileText className="h-4 w-4" /></button>}
             </div></td>
             {visibleColumns.map((column) => <td key={column} className="whitespace-nowrap px-3 py-3 text-[#334155] dark:text-[#FFFFFF]">{renderApplicantColumn(column, a)}</td>)}
-            <td className="px-3 py-3"><div className="flex items-center justify-end gap-1"><button onClick={() => setQuickResumePreview(a)} title="Quick resume preview" className="rounded-md p-1.5 text-[#64748B] hover:bg-[#FFFFFF] hover:text-[#1E293B]"><Eye className="h-4 w-4" /></button><button onClick={() => navigate('applicant-detail', a.id)} className="rounded-md px-2 py-1.5 font-semibold text-[#1E293B] hover:bg-[#FFFFFF] dark:hover:bg-[#475569]">Open dossier</button></div></td>
           </tr>
-          {isExpanded && <tr className="bg-white dark:bg-[#1E293B]"><td colSpan={4 + visibleColumns.length} className="px-5 py-3">
+          {isExpanded && <tr className="bg-white dark:bg-[#1E293B]"><td colSpan={3 + visibleColumns.length} className="px-5 py-3">
             {hasSubmission ? <div className="overflow-hidden rounded-md border border-[#D8E3F1] dark:border-[#334155]">
               <div className="flex flex-wrap items-center gap-3 border-b border-[#E2E8F0] px-4 py-2.5 dark:border-[#334155]">
                 <span className="rounded-full bg-[#3B82F6] px-3 py-1 text-xs font-semibold text-white">{hasSubmission ? 'Submissions' : 'Pipeline'} <span className="ml-1 rounded-full bg-white/20 px-1.5">{indicatorCount}</span></span>
@@ -1301,7 +1301,7 @@ export const ApplicantList: React.FC = () => {
           })}
         </tbody>
       </table></div>
-      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-center gap-2 rounded-b-xl border-t border-[#D8E3F1] bg-white px-4 py-2.5 text-[11px] text-[#334155] shadow-[0_-2px_6px_rgba(0,0,0,0.04)] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#FFFFFF]"><span className="mr-2 font-semibold">{pageStart} - {pageEnd} of {filteredApplicants.length}</span><button aria-label="First page" title="First page" disabled={currentPage <= 1} onClick={() => setCurrentPage(1)} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronsLeft className="h-4 w-4" /></button><button aria-label="Previous page" title="Previous page" disabled={currentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button><span className="rounded bg-[#2563EB] px-2.5 py-1 font-semibold text-white">{currentPage}</span><button aria-label="Next page" title="Next page" disabled={currentPage >= pageCount} onClick={() => setCurrentPage((p) => Math.min(pageCount, p + 1))} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button><button aria-label="Last page" title="Last page" disabled={currentPage >= pageCount} onClick={() => setCurrentPage(pageCount)} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronsRight className="h-4 w-4" /></button><label className="ml-3 flex items-center gap-2 text-[10px] text-[#64748B]">Per Page<select aria-label="Rows per page" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }} className="rounded border border-[#D8E3F1] bg-white px-1.5 py-1 text-[#334155] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white"><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label></div>
+      <div className="sticky bottom-0 z-20 flex flex-wrap items-center justify-center gap-2 rounded-b-xl border-t border-[#D8E3F1] bg-white px-4 py-2.5 text-[11px] text-[#334155] shadow-[0_-2px_6px_rgba(0,0,0,0.04)] dark:border-[#334155] dark:bg-[#1E293B] dark:text-[#FFFFFF]"><span className="mr-2 font-semibold">{pageStart} - {pageEnd} of {filteredApplicants.length}</span><button type="button" aria-label="First page" title="First page" disabled={safeCurrentPage <= 1} onClick={() => setCurrentPage(1)} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronsLeft className="h-4 w-4" /></button><button type="button" aria-label="Previous page" title="Previous page" disabled={safeCurrentPage <= 1} onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronLeft className="h-4 w-4" /></button><span className="rounded bg-[#2563EB] px-2.5 py-1 font-semibold text-white">{safeCurrentPage}</span><button type="button" aria-label="Next page" title="Next page" disabled={safeCurrentPage >= pageCount} onClick={() => setCurrentPage((p) => Math.min(pageCount, p + 1))} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronRight className="h-4 w-4" /></button><button type="button" aria-label="Last page" title="Last page" disabled={safeCurrentPage >= pageCount} onClick={() => setCurrentPage(pageCount)} className="rounded p-1 text-[#64748B] hover:bg-[#FFFFFF] disabled:opacity-40"><ChevronsRight className="h-4 w-4" /></button><label className="ml-3 flex items-center gap-2 text-[10px] text-[#64748B]">Per Page<select aria-label="Rows per page" value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setCurrentPage(1); }} className="rounded border border-[#D8E3F1] bg-white px-1.5 py-1 text-[#334155] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white"><option value={10}>10</option><option value={25}>25</option><option value={50}>50</option><option value={100}>100</option></select></label></div>
     </div>
 
     {ticketPanelOpen && ticketView === 'dashboard' && <div className="fixed inset-0 z-[58] flex flex-col bg-[#F5F5F5] text-[#222] dark:bg-[#0F172A] dark:text-[#E2E8F0]">

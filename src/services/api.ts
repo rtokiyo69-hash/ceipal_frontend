@@ -31,6 +31,7 @@ const STORAGE_KEYS = {
   CLIENTS: 'talentember_clients',
   JOBS: 'talentember_jobs',
   APPLICANTS: 'talentember_applicants',
+  APPLICANT_ID_SEQUENCE: 'talentember_applicant_id_sequence',
   VENDORS: 'talentember_vendors',
   INTERVIEWS: 'talentember_interviews',
   SUBMISSIONS: 'talentember_submissions',
@@ -58,6 +59,31 @@ function setStorage<T>(key: string, value: T): void {
   } catch (e) {
     console.error('Storage error:', e);
   }
+}
+
+const INITIAL_APPLICANT_ID_SEQUENCE = 9020;
+
+function nextApplicantId(applicants: Applicant[]): string {
+  const existingIds = new Set(applicants.map((applicant) => String(applicant.applicantId || '').trim().toUpperCase()));
+  const highestExistingSequence = applicants.reduce((highest, applicant) => {
+    const match = /^APP-(\d+)$/i.exec(String(applicant.applicantId || '').trim());
+    const sequence = match ? Number(match[1]) : 0;
+    return Number.isSafeInteger(sequence) ? Math.max(highest, sequence) : highest;
+  }, INITIAL_APPLICANT_ID_SEQUENCE);
+  const storedSequence = getStorage<unknown>(STORAGE_KEYS.APPLICANT_ID_SEQUENCE, INITIAL_APPLICANT_ID_SEQUENCE);
+  const lastSequence = typeof storedSequence === 'number' && Number.isSafeInteger(storedSequence)
+    ? storedSequence
+    : INITIAL_APPLICANT_ID_SEQUENCE;
+
+  let sequence = Math.max(highestExistingSequence, lastSequence) + 1;
+  let applicantId = `APP-${sequence}`;
+  while (existingIds.has(applicantId.toUpperCase())) {
+    sequence += 1;
+    applicantId = `APP-${sequence}`;
+  }
+
+  setStorage(STORAGE_KEYS.APPLICANT_ID_SEQUENCE, sequence);
+  return applicantId;
 }
 
 // Simulates network delay (100-250ms)
@@ -333,10 +359,12 @@ export const ApiService = {
   async createApplicant(applicantData: Partial<Applicant>): Promise<Applicant> {
     await delay(220);
     const applicants = await this.getApplicants();
+    const latestApplicants = getStorage<Applicant[]>(STORAGE_KEYS.APPLICANTS, applicants);
+    const applicantId = nextApplicantId(latestApplicants);
     const newApplicant: Applicant = {
       ...applicantData,
-      id: `app-${Date.now()}`,
-      applicantId: `APP-90${applicants.length + 28}`,
+      id: `app-${crypto.randomUUID()}`,
+      applicantId,
       name: applicantData.name || 'New Candidate',
       email: applicantData.email || '',
       phone: applicantData.phone || '+1 (555) 000-0000',
@@ -364,7 +392,7 @@ export const ApiService = {
       ]
     };
 
-    const updated = [newApplicant, ...applicants];
+    const updated = [newApplicant, ...latestApplicants];
     setStorage(STORAGE_KEYS.APPLICANTS, updated);
 
     await this.logActivity({
@@ -384,8 +412,6 @@ export const ApiService = {
     const index = applicants.findIndex((a) => a.id === id || a.applicantId === id);
     if (index === -1) {
       const fallback: Applicant = {
-        id,
-        applicantId: id,
         name: updates.name || 'Candidate',
         email: updates.email || '',
         phone: updates.phone || '',
@@ -398,13 +424,20 @@ export const ApiService = {
         assignedRecruiter: updates.assignedRecruiter || 'Recruiter',
         matchScore: 80,
         avatar: '',
-        ...updates
+        ...updates,
+        id,
+        applicantId: nextApplicantId(applicants)
       };
       applicants.unshift(fallback);
       setStorage(STORAGE_KEYS.APPLICANTS, applicants);
       return fallback;
     }
-    const updated = { ...applicants[index], ...updates };
+    const updated = {
+      ...applicants[index],
+      ...updates,
+      id: applicants[index].id,
+      applicantId: applicants[index].applicantId
+    };
     applicants[index] = updated;
     setStorage(STORAGE_KEYS.APPLICANTS, applicants);
     return updated;

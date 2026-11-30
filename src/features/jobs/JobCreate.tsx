@@ -579,15 +579,41 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
   };
 
   const saveJob = async (saveAsDraft = false) => {
-    if (!saveAsDraft && !title.trim()) {
-      alert('Job Title is required.');
-      return;
-    }
-
     const descriptionText = descriptionEditorRef.current?.innerText.trim() || description.trim();
-    if (!saveAsDraft && !descriptionText) {
-      alert('Job Description is required.');
-      return;
+    if (!saveAsDraft && creationMode === 'manual') {
+      const missingField = [
+        { label: 'Job Code', section: 'details' as const, missing: !code.trim() },
+        { label: 'Job Title', section: 'details' as const, missing: !title.trim() },
+        { label: 'Job Skill Type', section: 'details' as const, missing: !skillType },
+        { label: 'States', section: 'details' as const, missing: !states.trim() },
+        { label: 'Location', section: 'details' as const, missing: !location.trim() },
+        { label: 'Job Status', section: 'details' as const, missing: !status },
+        { label: 'Job Type', section: 'details' as const, missing: !type },
+        { label: 'Client', section: 'details' as const, missing: !client.trim() },
+        { label: 'Priority', section: 'details' as const, missing: !priority },
+        { label: 'Experience', section: 'skills' as const, missing: !Number.isFinite(minExperience) || !Number.isFinite(maxExperience) || minExperience < 0 || maxExperience < 0 },
+        { label: 'Primary Skills', section: 'skills' as const, missing: primarySkills.length === 0 },
+        { label: 'Number of Positions', section: 'org' as const, missing: !Number.isFinite(openings) || openings < 1 },
+        { label: 'Recruitment Manager', section: 'org' as const, missing: !recruitmentManager },
+        { label: 'Account Manager', section: 'org' as const, missing: !accountManager },
+        { label: 'Assigned To', section: 'org' as const, missing: !assignedTo },
+        { label: 'Job Description', section: 'description' as const, missing: !descriptionText }
+      ].find((field) => field.missing);
+
+      if (missingField) {
+        setActiveFormSection(missingField.section);
+        alert(`${missingField.label} is required.`);
+        return;
+      }
+    } else if (!saveAsDraft) {
+      if (!title.trim()) {
+        alert('Job Title is required.');
+        return;
+      }
+      if (!descriptionText) {
+        alert('Job Description is required.');
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -1788,6 +1814,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                 <div>
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Job Skill Type *</label>
                   <select
+                    required={creationMode === 'manual'}
                     value={skillType}
                     onChange={(e) => setSkillType(e.target.value)}
                     className="w-full p-2.5 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-xl font-medium"
@@ -1836,6 +1863,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">States *</label>
                   <input
                     type="text"
+                    required={creationMode === 'manual'}
                     value={states}
                     onChange={(e) => setStates(e.target.value)}
                     placeholder="e.g. Maharashtra, Karnataka, CA"
@@ -1859,6 +1887,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                 <div>
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Job Status *</label>
                   <select
+                    required={creationMode === 'manual'}
                     value={status}
                     onChange={(e) => setStatus(e.target.value as any)}
                     className="w-full p-2.5 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-xl font-bold text-[#1E293B]"
@@ -1874,6 +1903,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                 <div>
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Job Type *</label>
                   <select
+                    required={creationMode === 'manual'}
                     value={type}
                     onChange={(e) => setType(e.target.value as any)}
                     className="w-full p-2.5 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-xl font-medium"
@@ -1956,6 +1986,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                 <div>
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Priority *</label>
                   <select
+                    required={creationMode === 'manual'}
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as any)}
                     className="w-full p-2.5 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-xl font-bold text-[#1E293B]"
@@ -2049,6 +2080,8 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                   <div className="flex items-center gap-2">
                     <input
                       type="number"
+                      required={creationMode === 'manual'}
+                      min={0}
                       placeholder="Min"
                       value={minExperience}
                       onChange={(e) => setMinExperience(Number(e.target.value))}
@@ -2057,6 +2090,8 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                     <span className="text-[#64748B] font-bold">to</span>
                     <input
                       type="number"
+                      required={creationMode === 'manual'}
+                      min={0}
                       placeholder="Max"
                       value={maxExperience}
                       onChange={(e) => setMaxExperience(Number(e.target.value))}
@@ -2074,6 +2109,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                   <div className="flex gap-2 mb-2">
                     <input
                       type="text"
+                      aria-required={creationMode === 'manual'}
                       placeholder="Add primary skill (e.g. React, Java, AWS, Kubernetes)..."
                       value={newPrimarySkill}
                       onChange={(e) => setNewPrimarySkill(e.target.value)}
@@ -2173,6 +2209,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Number of Positions *</label>
                   <input
                     type="number"
+                    required={creationMode === 'manual'}
                     min={1}
                     value={openings}
                     onChange={(e) => setOpenings(Number(e.target.value))}
@@ -2206,6 +2243,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                 <div>
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Recruitment Manager *</label>
                   <select
+                    required={creationMode === 'manual'}
                     value={recruitmentManager}
                     onChange={(e) => setRecruitmentManager(e.target.value)}
                     className="w-full p-2.5 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-xl font-medium"
@@ -2218,6 +2256,7 @@ export const JobCreate: React.FC<JobCreateProps> = ({ initialMode = 'select' }) 
                 <div>
                   <label className="block font-bold text-[#1E293B] dark:text-[#FFFFFF] mb-1">Account Manager *</label>
                   <select
+                    required={creationMode === 'manual'}
                     value={accountManager}
                     onChange={(e) => setAccountManager(e.target.value)}
                     className="w-full p-2.5 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-xl font-medium"
