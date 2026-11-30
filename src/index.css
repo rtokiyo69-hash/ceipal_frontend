@@ -4,6 +4,13 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Shared landing-page alignment with comfortable gutters at every viewport. */
+.landing-container {
+  width: calc(100% - 2 * clamp(20px, 4vw, 64px));
+  max-width: 1680px;
+  margin-inline: auto;
+}
+
 /* ============================================================================
  * ENTERPRISE BLUE GLASS — GLOBAL COMPONENT & LAYOUT SYSTEM
  * All visual tokens are controlled exclusively by src/theme/theme.css.

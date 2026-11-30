@@ -150,7 +150,7 @@ export const LandingPage: React.FC = () => {
           backgroundColor: scrolled ? 'var(--landing-header-bg)' : 'var(--landing-header-top)'
         }}
       >
-        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-8">
+        <div className="landing-container h-[72px] flex items-center justify-between gap-8">
           {/* Zone 1: Brand Logo */}
           <button
             type="button"
@@ -254,7 +254,7 @@ export const LandingPage: React.FC = () => {
       {/* =====================================================================
        * SECTION 1 — CINEMATIC DARK HERO (Theme-Adaptive Atmospheric Lighting)
        * =================================================================== */}
-      <section className="relative overflow-hidden bg-[var(--landing-bg)] pt-10 pb-20 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28 px-5 sm:px-8">
+      <section className="relative overflow-hidden bg-[var(--landing-bg)] pt-10 pb-20 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28">
         {/* Atmospheric Lighting & Subtle Architectural Grid */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <div
@@ -277,7 +277,7 @@ export const LandingPage: React.FC = () => {
           />
         </div>
 
-        <div className="relative max-w-[1200px] mx-auto grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <div className="relative landing-container grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Column: Typography & Actions */}
           <div className="lg:col-span-6 space-y-7">
             <motion.p
@@ -405,7 +405,7 @@ export const LandingPage: React.FC = () => {
        * =================================================================== */}
       <section
         id="capabilities"
-        className="relative py-24 sm:py-28 px-5 sm:px-8 text-white overflow-hidden"
+        className="relative py-24 sm:py-28 text-white overflow-hidden"
         style={{
           background:
             'linear-gradient(180deg, var(--landing-navy-start) 0%, var(--landing-navy-mid) 38%, var(--landing-navy-end) 100%)'
@@ -421,7 +421,7 @@ export const LandingPage: React.FC = () => {
           }}
         />
 
-        <div className="relative max-w-[1200px] mx-auto space-y-14">
+        <div className="relative landing-container space-y-14">
           {/* Heading */}
           <div className="max-w-2xl space-y-3.5">
             <p className="text-xs font-semibold tracking-wider text-[var(--landing-accent-soft)]">
@@ -556,8 +556,8 @@ export const LandingPage: React.FC = () => {
       </section>
 
       {/* Quiet Enterprise Footer */}
-      <footer className="bg-[var(--landing-bg)] border-t border-white/[0.08] py-10 px-5 sm:px-8 text-xs text-[var(--landing-muted-dark)]">
-        <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <footer className="bg-[var(--landing-bg)] border-t border-white/[0.08] py-10 text-xs text-[var(--landing-muted-dark)]">
+        <div className="landing-container flex flex-col md:flex-row items-center justify-between gap-6">
           <Logo size="md" tone="landing" />
 
           <div className="flex flex-wrap items-center justify-center gap-6">

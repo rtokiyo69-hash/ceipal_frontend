@@ -109,7 +109,7 @@ export const WorkflowSection: React.FC<WorkflowSectionProps> = ({ scrollContaine
     <section
       ref={sectionRef}
       id="workflow"
-      className="relative py-24 sm:py-30 px-5 sm:px-8 text-white overflow-hidden"
+      className="relative py-24 sm:py-30 text-white overflow-hidden"
       style={{
         background:
           'linear-gradient(180deg, var(--landing-workflow-start) 0%, var(--landing-workflow-mid) 52%, var(--landing-workflow-end) 100%)'
@@ -122,7 +122,7 @@ export const WorkflowSection: React.FC<WorkflowSectionProps> = ({ scrollContaine
         style={{ background: 'radial-gradient(ellipse at center, var(--landing-glow-b) 0%, var(--landing-glow-a) 48%, transparent 75%)' }}
       />
 
-      <div className="relative max-w-[1200px] mx-auto space-y-14">
+      <div className="relative landing-container space-y-14">
         {/* Section Header */}
         <div className="max-w-2xl space-y-3.5">
           <p className="text-xs font-semibold tracking-wider text-[var(--landing-accent-soft)]">

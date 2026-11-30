@@ -112,7 +112,7 @@ export const HeroEcosystem3D: React.FC = () => {
                 transformStyle: 'preserve-3d'
               }
         }
-        className="relative w-full max-w-[640px] h-[440px] sm:h-[520px] lg:h-[560px]"
+        className="relative w-full max-w-[720px] h-[440px] sm:h-[520px] lg:h-[560px]"
       >
         {/* Isometric Base Grid, Energy Trails & Central Plinth (SVG Layer) */}
         <svg

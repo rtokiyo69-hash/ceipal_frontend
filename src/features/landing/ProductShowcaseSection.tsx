@@ -124,7 +124,7 @@ export const ProductShowcaseSection: React.FC<ProductShowcaseSectionProps> = ({ 
   return (
     <section
       id="showcase"
-      className="relative py-24 sm:py-28 px-5 sm:px-8 bg-[var(--landing-light-bg)] text-[var(--landing-light-ink)] overflow-hidden"
+      className="relative py-24 sm:py-28 bg-[var(--landing-light-bg)] text-[var(--landing-light-ink)] overflow-hidden"
     >
       {/* Subtle architectural top transition line */}
       <div
@@ -133,7 +133,7 @@ export const ProductShowcaseSection: React.FC<ProductShowcaseSectionProps> = ({ 
         style={{ background: 'linear-gradient(90deg, transparent, var(--landing-accent), transparent)', opacity: 0.28 }}
       />
 
-      <div className="max-w-[1200px] mx-auto space-y-10">
+      <div className="landing-container space-y-10">
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-3">
