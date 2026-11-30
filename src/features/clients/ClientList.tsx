@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronsUpDown, Columns3, Folder, ListFilter, Plus, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, AlertCircle, ArrowDown, ArrowUp, Bell, BookOpen, Bold, Bot, Briefcase, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronsUpDown, Columns3, FileCheck2, FileText, Folder, History, Info, Italic, LayoutGrid, List, ListFilter, ListOrdered, MessageSquare, Paperclip, PieChart, Plus, Search, Send, Settings2, ShieldCheck, SlidersHorizontal, Sparkles, Star, Ticket, Underline, Upload, Users, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
+import type { AppRoute } from '../../store/appStore';
 import { ApiService } from '../../services/api';
 import { Client, Priority, TaskItem } from '../../types';
 import { ClientAdmin } from './ClientAdmin';
@@ -30,10 +32,273 @@ const CLIENT_COLUMNS: ClientColumn[] = [
   { key: 'tier', label: 'Category', value: (c) => c.category || c.tier || '' },
 ];
 const DEFAULT_COLUMNS = ['clientId', 'name', 'contactPhone', 'website', 'industry', 'status', 'primaryOwner', 'businessUnit', 'displayOnJobPosting', 'createdBy', 'createdOn', 'modifiedOn', 'modifiedBy', 'primaryBusinessUnit'];
+type LauncherApp = { id: string; name: string; description: string; route: AppRoute; icon: LucideIcon };
+type LauncherCategory = { name: string; icon: LucideIcon; apps: LauncherApp[] };
+const FEATURED_APPS: LauncherApp[] = [
+  { id: 'ceipal-bi', name: 'Ceipal BI', description: 'Explore hiring insights and workforce analytics.', route: 'reports', icon: PieChart },
+  { id: 'advanced-search', name: 'Advanced Search', description: 'Find candidates and records with powerful filters.', route: 'search', icon: Search },
+  { id: 'submissions', name: 'Submissions', description: 'Track and manage candidate submissions.', route: 'submissions', icon: Send },
+  { id: 'message-center', name: 'Message Center', description: 'Manage recruiting tasks and follow-ups.', route: 'tasks', icon: MessageSquare }
+];
+const APP_CATEGORIES: LauncherCategory[] = [
+  { name: 'Assessment & Compliance', icon: ShieldCheck, apps: [
+    { id: 'consent-details', name: 'Consent Details', description: 'Manage candidate consent records and compliance status.', route: 'applicants', icon: FileCheck2 },
+    { id: 'unsubscribe-list', name: 'Unsubscribe List', description: 'Manage recipients who opted out of communications.', route: 'applicants', icon: Bell }
+  ] },
+  { name: 'AI & Automation', icon: Sparkles, apps: [
+    { id: 'ai-agents', name: 'AI Agents', description: 'Explore AI-assisted recruiting workflows.', route: 'dashboard', icon: Bot }
+  ] },
+  { name: 'Candidate Management', icon: Users, apps: [
+    { id: 'sms-dashboard', name: 'SMS Dashboard', description: 'Review candidate conversations and follow-ups.', route: 'tasks', icon: MessageSquare }
+  ] },
+  { name: 'Recruitment Operations', icon: Briefcase, apps: [
+    { id: 'add-interviewer', name: 'Add Interviewer', description: 'Manage interviewers for the recruiting process.', route: 'interviews', icon: Users },
+    { id: 'blacklist', name: 'Blacklist', description: 'Review restricted candidate records.', route: 'applicants', icon: ShieldCheck },
+    { id: 'interview-schedules', name: 'Interview Schedules', description: 'Schedule and manage candidate interviews.', route: 'interviews', icon: CalendarDays },
+    { id: 'published-jobs', name: 'Published Jobs', description: 'View and manage published job postings.', route: 'jobs', icon: Briefcase }
+  ] },
+  { name: 'Administration', icon: Settings2, apps: [
+    { id: 'custom-views', name: 'Custom Views', description: 'Create views with preferred columns and filters.', route: 'clients', icon: LayoutGrid },
+    { id: 'groups', name: 'Groups', description: 'Organize users into groups for easier management.', route: 'admin-users', icon: Users },
+    { id: 'snip-list', name: 'Snip List', description: 'Manage reusable text snippets.', route: 'tasks', icon: FileText }
+  ] },
+  { name: 'Productivity & Utilities', icon: CheckCircle2, apps: [
+    { id: 'event-calendar', name: 'Event Calendar', description: 'Review interviews, events, and recruiting schedules.', route: 'interviews', icon: CalendarDays },
+    { id: 'notes-list', name: 'Notes List', description: 'View and manage notes across recruiting records.', route: 'tasks', icon: FileText },
+    { id: 'task-manager', name: 'Task Manager', description: 'Organize, assign, and track recruiting tasks.', route: 'tasks', icon: CheckCircle2 }
+  ] },
+  { name: 'Documents & Templates', icon: FileText, apps: [
+    { id: 'resume-templates', name: 'Resume Templates', description: 'Manage reusable recruiting templates.', route: 'job-templates', icon: FileText },
+    { id: 'candidate-documents', name: 'Candidate Documents', description: 'Review applicant profiles and documents.', route: 'applicants', icon: FileCheck2 }
+  ] },
+  { name: 'Help & Training', icon: BookOpen, apps: [
+    { id: 'user-guide', name: 'User Guide', description: 'Browse workspace guides and help resources.', route: 'settings', icon: BookOpen },
+    { id: 'training-center', name: 'Training Center', description: 'Explore recruiting workflows and training.', route: 'dashboard', icon: Activity }
+  ] }
+];
+const ALL_LAUNCHER_APPS = [...FEATURED_APPS, ...APP_CATEGORIES.flatMap((category) => category.apps)];
 const OPERATORS = ['Equals', 'Not Equals', 'Contains', 'Does Not Contain', 'Starts With', 'Is Empty', 'Is Not Empty', 'Greater Than', 'Less Than'];
 const inputClass = 'w-full rounded border border-[#CBD5E1] bg-white px-3 py-2 text-xs text-[#1E293B] outline-none focus:border-[#2563EB] focus:ring-1 focus:ring-[#2563EB]';
 const buttonClass = 'inline-flex items-center justify-center gap-2 rounded border border-[#CBD5E1] bg-white px-3 py-2 text-xs font-medium text-[#1E293B] transition hover:bg-[#F8FAFC]';
 const emptyFilter = (): ColumnFilter => ({ id: `filter-${Date.now()}-${Math.random()}`, field: 'name', operator: 'Contains', value: '' });
+type ClientSupportTicket = {
+  id: string;
+  requestType: string;
+  summary: string;
+  priority: Priority;
+  description: string;
+  otpAccessRequired: boolean;
+  attachmentName: string;
+  createdAt: string;
+};
+const TICKET_REQUEST_TYPES = [
+  'Mass Email Credits — Allocation Request',
+  'Job Posting Credits — Allocation Request',
+  'Resume Search Credits — Allocation Request',
+  'New User Account — Creation Request',
+  'Account Access — Password Reset',
+  'User Email ID — Change Request',
+  'Other Support Request'
+];
+
+interface ClientTicketCenterProps {
+  userId?: string;
+  onClose: () => void;
+}
+
+interface TicketDescriptionEditorProps {
+  invalid: boolean;
+  onChange: (value: string) => void;
+}
+
+const TicketDescriptionEditor: React.FC<TicketDescriptionEditorProps> = ({ invalid, onChange }) => {
+  const editorRef = useRef<HTMLDivElement>(null);
+  const format = (command: string) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+    document.execCommand(command, false);
+    onChange(editor.innerHTML);
+  };
+  const toolbarButton = (label: string, command: string, icon: React.ReactNode) => (
+    <button type="button" aria-label={label} title={label} onMouseDown={(event) => event.preventDefault()} onClick={() => format(command)} className="rounded p-1 text-[#475569] hover:bg-[#E2E8F0]">
+      {icon}
+    </button>
+  );
+
+  return <div className={`overflow-hidden rounded border ${invalid ? 'border-red-400' : 'border-[#9CA3AF]'}`}>
+    <div className="flex h-7 items-center gap-1 border-b border-[#CBD5E1] px-2">
+      {toolbarButton('Bold', 'bold', <Bold className="h-3.5 w-3.5" />)}
+      {toolbarButton('Italic', 'italic', <Italic className="h-3.5 w-3.5" />)}
+      {toolbarButton('Underline', 'underline', <Underline className="h-3.5 w-3.5" />)}
+      {toolbarButton('Numbered list', 'insertOrderedList', <ListOrdered className="h-3.5 w-3.5" />)}
+      {toolbarButton('Bulleted list', 'insertUnorderedList', <List className="h-3.5 w-3.5" />)}
+    </div>
+    <div ref={editorRef} role="textbox" aria-label="Ticket Description *" aria-multiline="true" aria-required="true" aria-invalid={invalid} contentEditable suppressContentEditableWarning onInput={(event) => onChange(event.currentTarget.innerHTML)} className="min-h-[132px] px-2.5 py-2 text-xs outline-none focus:ring-1 focus:ring-inset focus:ring-[#2563EB]" />
+  </div>;
+};
+
+const ClientTicketCenter: React.FC<ClientTicketCenterProps> = ({ userId, onClose }) => {
+  const storageKey = `ats_client_support_tickets_${userId || 'user'}`;
+  const [tickets, setTickets] = useState<ClientSupportTicket[]>([]);
+  const [view, setView] = useState<'create' | 'reported'>('create');
+  const [requestType, setRequestType] = useState('');
+  const [summary, setSummary] = useState('');
+  const [priority, setPriority] = useState<Priority | ''>('');
+  const [description, setDescription] = useState('');
+  const [otpAccessRequired, setOtpAccessRequired] = useState(false);
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [errors, setErrors] = useState<{ requestType?: string; summary?: string; priority?: string; description?: string }>({});
+  const [notice, setNotice] = useState('');
+
+  useEffect(() => {
+    setTickets(readJson<ClientSupportTicket[]>(storageKey, []));
+  }, [storageKey]);
+
+  const close = () => {
+    onClose();
+  };
+
+  const saveTicket = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const nextErrors: typeof errors = {};
+    if (!requestType) nextErrors.requestType = 'Select a request type.';
+    if (!summary.trim()) nextErrors.summary = 'Enter a ticket summary.';
+    if (!priority) nextErrors.priority = 'Select a priority.';
+    const plainDescription = description.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+    if (!plainDescription) nextErrors.description = 'Enter a ticket description.';
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length) return;
+
+    const ticket: ClientSupportTicket = {
+      id: `LOCAL-${Date.now()}`,
+      requestType,
+      summary: summary.trim(),
+      priority: priority as Priority,
+      description,
+      otpAccessRequired,
+      attachmentName: attachment?.name || '',
+      createdAt: new Date().toISOString()
+    };
+    const nextTickets = [ticket, ...tickets];
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextTickets));
+    } catch (error) {
+      console.error('Unable to save support ticket locally:', error);
+      setNotice('Unable to save this ticket in browser storage. Please try again.');
+      return;
+    }
+
+    setTickets(nextTickets);
+    setNotice('Ticket saved in this browser only. Support has not been notified.');
+    setView('reported');
+    setRequestType('');
+    setSummary('');
+    setPriority('');
+    setDescription('');
+    setOtpAccessRequired(false);
+    setAttachment(null);
+  };
+
+  const descriptionText = (value: string) => value.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/gi, ' ').trim();
+
+  return <div className="fixed inset-0 z-[75] flex justify-end bg-[#0F172A]/40" onMouseDown={(event) => { if (event.target === event.currentTarget) close(); }}>
+    <aside role="dialog" aria-modal="true" aria-label={view === 'create' ? 'Raise a New Ticket' : 'Reported Tickets'} className="flex h-full w-full max-w-[500px] flex-col bg-white text-[#1E293B] shadow-2xl">
+      <header className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-4">
+        <div className="flex items-center gap-3">
+          <span className="grid h-9 w-9 place-items-center rounded-lg bg-blue-50 text-[#2563EB]"><Ticket className="h-5 w-5" /></span>
+          <h2 className="text-base font-semibold">{view === 'create' ? 'Raise a New Ticket' : 'Reported Tickets'}</h2>
+        </div>
+        <button type="button" onClick={close} aria-label="Close ticket center" className="rounded p-1 text-[#64748B] hover:bg-[#F1F5F9]"><X className="h-5 w-5" /></button>
+      </header>
+
+      {view === 'create' ? <>
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3">
+          <p className="text-xs text-[#64748B]">Enter the details of your request</p>
+          <button type="button" onClick={() => { setView('reported'); setNotice(''); }} className="text-xs font-medium text-[#2563EB] hover:underline">Reported Tickets ({tickets.length})</button>
+        </div>
+        <form id="client-ticket-form" noValidate onSubmit={saveTicket} className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+          {notice && <p role="alert" className="flex items-start gap-2 rounded border border-red-200 bg-red-50 p-3 text-xs text-red-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{notice}</p>}
+          <label className="block space-y-1.5 text-xs font-medium">
+            <span>Request Type <b className="text-red-500">*</b></span>
+            <select required aria-invalid={Boolean(errors.requestType)} value={requestType} onChange={(event) => { setRequestType(event.target.value); setErrors((current) => ({ ...current, requestType: undefined })); }} className={inputClass}>
+              <option value="">Select a request type</option>
+              {TICKET_REQUEST_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+            </select>
+            {errors.requestType && <span className="block text-[11px] text-red-600">{errors.requestType}</span>}
+          </label>
+
+          <label className="block space-y-1.5 text-xs font-medium">
+            <span>Ticket Summary <b className="text-red-500">*</b></span>
+            <input required aria-invalid={Boolean(errors.summary)} value={summary} onChange={(event) => { setSummary(event.target.value); setErrors((current) => ({ ...current, summary: undefined })); }} placeholder="Enter a short summary" className={inputClass} />
+            {errors.summary && <span className="block text-[11px] text-red-600">{errors.summary}</span>}
+          </label>
+          <label className="block space-y-1.5 text-xs font-medium">
+            <span>Priority <b className="text-red-500">*</b></span>
+            <select required aria-invalid={Boolean(errors.priority)} value={priority} onChange={(event) => { setPriority(event.target.value as Priority | ''); setErrors((current) => ({ ...current, priority: undefined })); }} className={inputClass}>
+              <option value="">Select</option>
+              {(['Low', 'Medium', 'High', 'Urgent'] as Priority[]).map((value) => <option key={value}>{value}</option>)}
+            </select>
+            {errors.priority && <span className="block text-[11px] text-red-600">{errors.priority}</span>}
+          </label>
+
+          <div>
+            <p className="mb-1.5 text-xs font-medium">Ticket Description <b className="text-red-500">*</b></p>
+            <TicketDescriptionEditor invalid={Boolean(errors.description)} onChange={(value) => { setDescription(value); setErrors((current) => ({ ...current, description: undefined })); }} />
+            {errors.description && <p role="alert" className="mt-1 text-[11px] text-red-600">{errors.description}</p>}
+          </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded border border-[#E2E8F0] px-3 py-3 text-xs">
+            <input type="checkbox" checked={otpAccessRequired} onChange={(event) => setOtpAccessRequired(event.target.checked)} className="mt-0.5 accent-[#2563EB]" />
+            <span className="flex items-center gap-1.5 font-medium">Allow support to access your account via OTP <span title="Select this if support needs OTP access to investigate your issue."><Info aria-label="OTP access information" className="h-3.5 w-3.5 text-[#2563EB]" /></span></span>
+          </label>
+
+          <div>
+            <p className="mb-1.5 text-xs font-medium">Attachment</p>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded bg-[#2563EB] px-3 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{attachment ? attachment.name : 'Upload'}</span>
+              <input type="file" className="sr-only" onChange={(event) => setAttachment(event.target.files?.[0] || null)} />
+            </label>
+            {attachment && <button type="button" onClick={() => setAttachment(null)} className="mt-2 text-[11px] text-red-600 hover:underline">Remove attachment</button>}
+          </div>
+
+          <p className="rounded border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900">This workspace is not connected to a support service. Requests are saved in this browser only; attachments are not uploaded.</p>
+        </form>
+        <footer className="flex justify-end gap-2 border-t border-[#E2E8F0] p-4">
+          <button type="button" onClick={close} className={buttonClass}>Cancel</button>
+          <button type="submit" form="client-ticket-form" className="rounded bg-[#2563EB] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]">Save</button>
+        </footer>
+      </> : <>
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] px-5 py-3">
+          <button type="button" onClick={() => { setView('create'); setNotice(''); }} className="text-xs font-medium text-[#2563EB] hover:underline">← Raise a New Ticket</button>
+          <span className="text-xs text-[#64748B]">{tickets.length} saved</span>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          {notice && <p role="status" className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">{notice}</p>}
+          <p className="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11px] leading-5 text-amber-900">These requests are saved in this browser only. They have not been sent to support.</p>
+          {tickets.length ? <div className="space-y-3">
+            {tickets.map((ticket) => <article key={ticket.id} className="rounded-lg border border-[#E2E8F0] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div><p className="text-sm font-semibold">{ticket.summary}</p><p className="mt-1 text-[11px] text-[#64748B]">{ticket.id} · {new Date(ticket.createdAt).toLocaleString()}</p></div>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-medium text-slate-700">Saved locally</span>
+              </div>
+              <p className="mt-3 text-xs text-[#475569]">{ticket.requestType}</p>
+              <p className="mt-2 text-[11px] text-[#64748B]">Priority: <span className="font-medium text-[#334155]">{ticket.priority}</span>{ticket.otpAccessRequired ? ' · OTP access requested' : ''}</p>
+              <p className="mt-2 line-clamp-3 text-xs leading-5 text-[#475569]">{descriptionText(ticket.description) || 'No description'}</p>
+              {ticket.attachmentName && <p className="mt-2 flex items-center gap-1 text-[11px] text-[#64748B]"><Paperclip className="h-3 w-3" />{ticket.attachmentName} (not uploaded)</p>}
+            </article>)}
+          </div> : <div className="rounded-lg border border-dashed border-[#CBD5E1] px-5 py-12 text-center">
+            <Ticket className="mx-auto h-8 w-8 text-[#94A3B8]" />
+            <p className="mt-3 text-sm font-medium">No tickets yet</p>
+            <p className="mt-1 text-xs text-[#64748B]">Tickets you save in this browser will appear here.</p>
+          </div>}
+        </div>
+        <footer className="flex justify-end border-t border-[#E2E8F0] p-4"><button type="button" onClick={close} className={buttonClass}>Close</button></footer>
+      </>}
+    </aside>
+  </div>;
+};
 
 function readJson<T>(key: string, fallback: T): T {
   try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) as T : fallback; } catch { return fallback; }
@@ -45,8 +310,107 @@ function formatDate(value: string): string {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+interface ClientAppsLauncherProps {
+  userId?: string;
+  onClose: () => void;
+  onNavigate: (route: AppRoute) => void;
+}
+
+const ClientAppsLauncher: React.FC<ClientAppsLauncherProps> = ({ userId, onClose, onNavigate }) => {
+  const [search, setSearch] = useState('');
+  const [activeCategory, setActiveCategory] = useState('Favorites');
+  const favoriteKey = `ats_client_app_favorites_${userId || 'user'}`;
+  const [favorites, setFavorites] = useState<string[]>(() => readJson(favoriteKey, []));
+
+  useEffect(() => {
+    localStorage.setItem(favoriteKey, JSON.stringify(favorites));
+  }, [favoriteKey, favorites]);
+
+  const matchesSearch = (app: LauncherApp) => `${app.name} ${app.description}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
+  const featuredApps = FEATURED_APPS.filter(matchesSearch);
+  const favoriteApps = ALL_LAUNCHER_APPS.filter((app) => favorites.includes(app.id) && matchesSearch(app));
+  const toggleFavorite = (appId: string) => setFavorites((current) => current.includes(appId) ? current.filter((id) => id !== appId) : [...current, appId]);
+  const openApp = (route: AppRoute) => {
+    onClose();
+    onNavigate(route);
+  };
+  const scrollToCategory = (category: string) => {
+    setActiveCategory(category);
+    document.getElementById(`client-apps-${category.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const renderAppCard = (app: LauncherApp, featured = false) => {
+    const Icon = app.icon;
+    const isFavorite = favorites.includes(app.id);
+    return (
+      <article key={app.id} className={`group relative flex min-h-20 items-start gap-2 rounded-lg border border-[#E2E8F0] p-3 transition hover:border-[#CBD5E1] hover:shadow-sm ${featured ? 'bg-white' : 'bg-white'}`}>
+        <button type="button" onClick={() => openApp(app.route)} className="flex min-w-0 flex-1 items-start gap-2.5 text-left">
+          <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${featured ? 'bg-blue-100 text-blue-600' : 'bg-[#F1F3F5] text-[#64748B]'}`}>
+            <Icon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-semibold text-[#1E293B]">{app.name}</span>
+            <span className="mt-1 block text-[10px] leading-4 text-[#64748B]">{app.description}</span>
+          </span>
+        </button>
+        {!featured && <button type="button" onClick={() => toggleFavorite(app.id)} aria-label={`${isFavorite ? 'Remove' : 'Add'} ${app.name} ${isFavorite ? 'from' : 'to'} favorites`} aria-pressed={isFavorite} className="shrink-0 rounded p-1 text-[#64748B] hover:bg-[#F1F5F9] hover:text-amber-500">
+          <Star className={`h-3.5 w-3.5 ${isFavorite ? 'fill-amber-400 text-amber-500' : ''}`} />
+        </button>}
+      </article>
+    );
+  };
+
+  return (
+    <section aria-label="Apps launcher" className="flex h-[calc(100vh-100px)] min-h-[480px] flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white text-[#1E293B] shadow-sm">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] px-4 py-3">
+        <h1 className="text-lg font-semibold">Apps</h1>
+        <label className="relative order-3 w-full sm:order-none sm:w-[min(360px,40vw)]">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-9 w-full rounded border border-[#CBD5E1] bg-white pl-9 pr-3 text-xs outline-none focus:border-[#2563EB]" />
+        </label>
+        <button type="button" onClick={onClose} aria-label="Close Apps" className="rounded p-1.5 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#1E293B]"><X className="h-4 w-4" /></button>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <nav aria-label="App categories" className="hidden w-52 shrink-0 overflow-y-auto border-r border-[#E2E8F0] bg-white p-3 sm:block">
+          <div className="space-y-1">
+            <button type="button" onClick={() => scrollToCategory('Favorites')} className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs ${activeCategory === 'Favorites' ? 'bg-[#2563EB] font-medium text-white' : 'text-[#334155] hover:bg-[#F1F5F9]'}`}>
+              <Star className="h-3.5 w-3.5" />Favorites
+            </button>
+            {APP_CATEGORIES.map(({ name, icon: Icon }) => <button key={name} type="button" onClick={() => scrollToCategory(name)} className={`flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-xs ${activeCategory === name ? 'bg-[#2563EB] font-medium text-white' : 'text-[#334155] hover:bg-[#F1F5F9]'}`}>
+              <Icon className="h-3.5 w-3.5" />{name}
+            </button>)}
+          </div>
+        </nav>
+
+        <div className="min-h-0 min-w-0 flex-1 space-y-4 overflow-y-auto bg-white p-4 md:p-5">
+          {featuredApps.length > 0 && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {featuredApps.map((app) => renderAppCard(app, true))}
+          </div>}
+
+          <section id="client-apps-favorites" className="scroll-mt-4 rounded-lg border border-amber-100 bg-amber-50/80 p-4">
+            <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" />Favorites</h2>
+            {favoriteApps.length ? <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{favoriteApps.map((app) => renderAppCard(app))}</div> : <p className="text-xs text-[#64748B]">{search.trim() ? 'No matching favorites.' : 'Star an app to add it to your favorites.'}</p>}
+          </section>
+
+          {APP_CATEGORIES.map(({ name, icon: CategoryIcon, apps }) => {
+            const visibleApps = apps.filter(matchesSearch);
+            if (!visibleApps.length) return null;
+            const sectionId = `client-apps-${name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+            return <section key={name} id={sectionId} className="scroll-mt-4 rounded-lg bg-[#F1F3F5] p-4">
+              <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold"><CategoryIcon className="h-3.5 w-3.5 text-[#64748B]" />{name}</h2>
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{visibleApps.map((app) => renderAppCard(app))}</div>
+            </section>;
+          })}
+          {search.trim() && !featuredApps.length && !favoriteApps.length && !APP_CATEGORIES.some((category) => category.apps.some(matchesSearch)) && <p className="rounded-lg border border-dashed border-[#CBD5E1] p-8 text-center text-sm text-[#64748B]">No apps match “{search}”.</p>}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 export const ClientList: React.FC = () => {
-  const { currentUser } = useAppStore();
+  const { currentUser, navigate } = useAppStore();
   const [adminViewMode, setAdminViewMode] = useState<'settings' | 'directory'>('settings');
   const [clients, setClients] = useState<Client[]>([]);
   const [panel, setPanel] = useState<Panel>(null);
@@ -67,6 +431,7 @@ export const ClientList: React.FC = () => {
   const [activeView, setActiveView] = useState('All Clients');
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const [headerMenu, setHeaderMenu] = useState<'ticket' | 'activity' | 'notifications' | 'links' | null>(null);
   const [newViewName, setNewViewName] = useState('');
   const [newFolderName, setNewFolderName] = useState('');
   const [viewFolder, setViewFolder] = useState('');
@@ -128,6 +493,10 @@ export const ClientList: React.FC = () => {
     const client = clients.find((item) => item.id === taskClientId);
     return client ? [client.contactPerson, ...(client.contacts || []).map((contact) => contact.name)].filter((value): value is string => Boolean(value)) : [];
   }, [clients, taskClientId]);
+  const recentClientTasks = useMemo(() => tasks
+    .filter((task) => task.clientId || task.clientName || task.relatedTo?.includes('Client'))
+    .sort((left, right) => Date.parse(right.createdOn || right.statusModifiedOn || right.dueDate) - Date.parse(left.createdOn || left.statusModifiedOn || left.dueDate))
+    .slice(0, 5), [tasks]);
 
   const matchesRule = (client: Client, rule: ColumnFilter) => {
     const column = CLIENT_COLUMNS.find((item) => item.key === rule.field);
@@ -181,6 +550,7 @@ export const ClientList: React.FC = () => {
   const toggleSelected = (id: string) => setSelected((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   const selectAllVisible = (checked: boolean) => setSelected((current) => checked ? [...new Set([...current, ...visibleClients.map((client) => client.id)])] : current.filter((id) => !visibleClients.some((client) => client.id === id)));
   const openPanel = (next: Panel) => { setPanel(next); setToolsMenuOpen(false); setViewMenuOpen(false); };
+  const toggleHeaderMenu = (menu: 'ticket' | 'activity' | 'notifications' | 'links') => setHeaderMenu((current) => current === menu ? null : menu);
   const openTask = (type: 'Task' | 'Client Contact') => {
     setRelatedTo(type === 'Client Contact' ? 'Client Contact' : 'Client');
     setTaskTitle(''); setTaskDescription(''); setTaskClientId(selected.length === 1 ? selected[0] : ''); setTaskContactName(''); setDueDate('');
@@ -217,6 +587,7 @@ export const ClientList: React.FC = () => {
   const createFolder = (event: React.FormEvent) => { event.preventDefault(); if (!newFolderName.trim()) return; setFolders((current) => [...new Set([...current, newFolderName.trim()])]); setNewFolderName(''); setPanel(null); showToast('Folder created.'); };
 
   if (currentUser?.role === 'admin' && adminViewMode === 'settings') return <ClientAdmin onSwitchToDirectory={() => setAdminViewMode('directory')} />;
+  if (headerMenu === 'links') return <ClientAppsLauncher userId={currentUser?.id} onClose={() => setHeaderMenu(null)} onNavigate={navigate} />;
 
   return <div className="min-h-full bg-[#F4F6F9] text-[#1E293B]">
     {toastMessage && <div role="status" className="fixed right-5 top-20 z-[80] rounded bg-[#1D4ED8] px-4 py-2.5 text-xs font-medium text-white shadow-lg">{toastMessage}</div>}
@@ -240,6 +611,43 @@ export const ClientList: React.FC = () => {
         <div className="flex flex-wrap items-center gap-2">
           {currentUser?.role === 'admin' && <button onClick={() => setAdminViewMode('settings')} className={buttonClass}><Settings2 className="h-4 w-4" />Client Settings</button>}
           <button onClick={() => openTask('Client Contact')} className={buttonClass}>Add Contact Task</button>
+          <div className="flex items-center gap-1">
+            <div className="relative">
+              <button type="button" onClick={() => toggleHeaderMenu('ticket')} className="rounded border border-[#CBD5E1] bg-white p-2 text-[#475569] hover:bg-[#F8FAFC]" title="Ticket Center" aria-label="Ticket Center" aria-expanded={headerMenu === 'ticket'}>
+                <Ticket className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="relative">
+              <button type="button" onClick={() => toggleHeaderMenu('activity')} className="rounded border border-[#CBD5E1] bg-white p-2 text-[#475569] hover:bg-[#F8FAFC]" title="Recent Activity" aria-label="Recent Activity" aria-expanded={headerMenu === 'activity'}>
+                <History className="h-4 w-4" />
+              </button>
+              {headerMenu === 'activity' && <section aria-label="Recent Activity" className="absolute right-0 top-full z-30 mt-1 w-72 rounded-lg border border-[#D8E3F1] bg-white text-[#1E293B] shadow-xl">
+                <h3 className="border-b border-[#D8E3F1] px-4 py-3 text-xs font-semibold">Recent Activity</h3>
+                {recentClientTasks.length ? <div className="divide-y divide-[#E2E8F0]">
+                  {recentClientTasks.map((task) => <div key={task.id} className="px-4 py-3">
+                    <p className="text-xs font-medium">{task.title}</p>
+                    <p className="mt-1 text-[11px] text-[#64748B]">{task.clientName || task.contactName || 'Client task'} · {task.status}</p>
+                    <p className="mt-1 text-[10px] text-[#94A3B8]">{formatDate(task.createdOn || task.statusModifiedOn || task.dueDate)}</p>
+                  </div>)}
+                </div> : <p className="p-4 text-xs text-[#64748B]">No client activity yet. Client tasks will appear here.</p>}
+              </section>}
+            </div>
+            <div className="relative">
+              <button type="button" onClick={() => toggleHeaderMenu('notifications')} className="relative rounded border border-[#CBD5E1] bg-white p-2 text-[#475569] hover:bg-[#F8FAFC]" title="Notifications Center" aria-label="Notifications Center" aria-expanded={headerMenu === 'notifications'}>
+                <Bell className="h-4 w-4" />
+                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+              </button>
+              {headerMenu === 'notifications' && <section aria-label="Notifications Center" className="absolute right-0 top-full z-30 mt-1 w-64 rounded-lg border border-[#D8E3F1] bg-white text-[#1E293B] shadow-xl">
+                <h3 className="border-b border-[#D8E3F1] px-4 py-3 text-xs font-semibold">Notifications Center</h3>
+                <p className="p-4 text-xs text-[#64748B]">You’re all caught up.</p>
+              </section>}
+            </div>
+            <div className="relative">
+              <button type="button" onClick={() => toggleHeaderMenu('links')} className="rounded border border-[#CBD5E1] bg-white p-2 text-[#475569] hover:bg-[#F8FAFC]" title="Quick Links" aria-label="Quick Links">
+                <LayoutGrid className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
           <button onClick={() => openTask('Task')} className={buttonClass}>Add Task</button>
           <button onClick={() => openPanel('search')} className="inline-flex items-center gap-2 rounded bg-[#2563EB] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1D4ED8]"><Search className="h-4 w-4" />Search Client</button>
           <div className="relative">
@@ -294,6 +702,8 @@ export const ClientList: React.FC = () => {
         </footer>
       </div>
     </section>
+
+    {headerMenu === 'ticket' && <ClientTicketCenter userId={currentUser?.id} onClose={() => setHeaderMenu(null)} />}
 
     {panel && <div className="fixed inset-0 z-[70] flex justify-end bg-[#0F172A]/30" onMouseDown={(event) => { if (event.target === event.currentTarget) setPanel(null); }}>
       {panel === 'filters' && <aside aria-label="Edit client filters" className="flex h-full w-full max-w-[590px] flex-col bg-white shadow-2xl">

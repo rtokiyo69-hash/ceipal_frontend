@@ -3,7 +3,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
   Plus,
-  Bell,
   Sun,
   Moon,
   ChevronRight,
@@ -259,7 +258,6 @@ export const TopBar: React.FC = () => {
     setGlobalSearch
   } = useAppStore();
 
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [accountPanel, setAccountPanel] = useState<AccountPanel>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -410,25 +408,6 @@ export const TopBar: React.FC = () => {
             )}
           </div>
 
-          <div className="relative">
-            <button
-              onClick={() => setNotificationsOpen(!notificationsOpen)}
-              className="relative p-2 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
-              title="Notifications"
-              aria-label="Notifications"
-              aria-expanded={notificationsOpen}
-            >
-              <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[#2563EB] rounded-full" />
-            </button>
-            {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white text-[#1E293B] border border-[#D5DCE5] rounded shadow-lg p-3 z-50">
-                <div className="text-xs font-semibold pb-2 border-b border-[#D8E3F1]">Notifications</div>
-                <p className="text-xs text-[#64748B] pt-3">You’re all caught up.</p>
-              </div>
-            )}
-          </div>
-
           <button
             onClick={toggleTheme}
             className="p-2 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
@@ -544,60 +523,6 @@ export const TopBar: React.FC = () => {
                 <Building2 className="w-4 h-4 text-[#1E293B]" />
                 <span>Add Enterprise Client</span>
               </button>
-            </div>
-          )}
-        </div>
-
-        {/* Notification Bell */}
-        <div className="relative">
-          <button
-            onClick={() => setNotificationsOpen(!notificationsOpen)}
-            className="relative p-2 text-[#64748B] dark:text-[#BFDBFE] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] rounded-xl hover:bg-[#FFFFFF] dark:hover:bg-[#475569] transition-colors border border-transparent hover:border-[#D8E3F1]"
-            title="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-[#2563EB] rounded-full" />
-          </button>
-
-          {notificationsOpen && (
-            <div className="absolute right-0 mt-2 w-80 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-2xl shadow-xl p-3 z-50">
-              <div className="flex items-center justify-between pb-2 border-b border-[#D8E3F1] dark:border-[#334155]">
-                <span className="text-xs font-semibold text-[#1E293B] dark:text-white">Live Activity Alerts</span>
-                <span className="text-[10px] text-[#1E293B] font-mono font-semibold bg-[#FFFFFF] dark:bg-[#475569] px-2 py-0.5 rounded-full">
-                  3 Unread
-                </span>
-              </div>
-              <div className="divide-y divide-[#D8E3F1] dark:divide-[#334155] max-h-72 overflow-y-auto">
-                <div className="py-2.5">
-                  <div className="text-xs font-medium text-[#1E293B] dark:text-white">
-                    Round 2 Confirmed: Ananya Deshmukh
-                  </div>
-                  <div className="text-[11px] text-[#64748B] dark:text-[#BFDBFE]">
-                    CloudScale VP confirmed 2:00 PM PST session.
-                  </div>
-                  <div className="text-[10px] font-mono text-[#8AC9A7] mt-1 font-semibold">12m ago</div>
-                </div>
-
-                <div className="py-2.5">
-                  <div className="text-xs font-medium text-[#1E293B] dark:text-white">
-                    Offer Letter Released: Devon Sterling
-                  </div>
-                  <div className="text-[11px] text-[#64748B] dark:text-[#BFDBFE]">
-                    FinEdge Capital extended formal offer ($165k).
-                  </div>
-                  <div className="text-[10px] font-mono text-[#1E293B] mt-1 font-semibold">1h ago</div>
-                </div>
-
-                <div className="py-2.5">
-                  <div className="text-xs font-medium text-[#1E293B] dark:text-white">
-                    Submission Approval Needed
-                  </div>
-                  <div className="text-[11px] text-[#64748B] dark:text-[#BFDBFE]">
-                    Nora Al-Mansoor submitted to NovaPay Systems.
-                  </div>
-                  <div className="text-[10px] font-mono text-[#1E293B] mt-1 font-semibold">3h ago</div>
-                </div>
-              </div>
             </div>
           )}
         </div>
