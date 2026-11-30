@@ -38,6 +38,7 @@ import { PlatformSettings } from './features/settings/PlatformSettings';
 import { RequisitionAdministration } from './features/admin/RequisitionAdministration';
 import { IntegrationAdministration } from './features/integrations/IntegrationAdministration';
 import { OrganizationAdmin } from './features/admin/OrganizationAdmin';
+import { SecurityAdmin } from './features/admin/security/SecurityAdmin';
 
 export default function App() {
   const { currentRoute, selectedId, isAuthenticated, isDark, currentUser } = useAppStore();
@@ -47,6 +48,7 @@ export default function App() {
     currentUser?.role === 'admin' &&
     (currentRoute === 'applicants' ||
     currentRoute === 'settings' ||
+    currentRoute === 'security' ||
     currentRoute === 'organization' ||
     currentRoute === 'dashboard' ||
     currentRoute === 'clients' ||
@@ -163,6 +165,8 @@ export default function App() {
         return <IntegrationAdministration />;
       case 'settings':
         return <PlatformSettings />;
+      case 'security':
+        return <SecurityAdmin />;
       default:
         return <DashboardRouter />;
     }

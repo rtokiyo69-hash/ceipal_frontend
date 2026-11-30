@@ -5,6 +5,7 @@ import { ConsentSettings } from './global-settings/ConsentSettings';
 import { Lookups } from './global-settings/Lookups';
 import { MandatoryFields } from './global-settings/MandatoryFields';
 import { EncryptionFields } from './global-settings/EncryptionFields';
+import { SecurityAdmin } from '../admin/security/SecurityAdmin';
 
 export const globalSettingsSubmodules = [
   'Custom Fields',
@@ -12,7 +13,8 @@ export const globalSettingsSubmodules = [
   'Consent Settings',
   'Lookups',
   'Mandatory Fields',
-  'Encryption Fields'
+  'Encryption Fields',
+  'Security & Access'
 ] as const;
 
 export type GlobalSettingsSubmodule = (typeof globalSettingsSubmodules)[number];
@@ -35,6 +37,8 @@ export const GlobalSettings: React.FC = () => {
         return <MandatoryFields />;
       case 'Encryption Fields':
         return <EncryptionFields />;
+      case 'Security & Access':
+        return <SecurityAdmin />;
       default:
         return <CustomFields />;
     }

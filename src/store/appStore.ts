@@ -55,7 +55,8 @@ export type AppRoute =
   | 'passive-applicants'
   | 'payroll'
   | 'license-verification'
-  | 'settings';
+  | 'settings'
+  | 'security';
 
 export type ThemePalette = 'indigo' | 'emerald' | 'teal' | 'violet';
 

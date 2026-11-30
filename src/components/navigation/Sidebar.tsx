@@ -15,6 +15,7 @@ import {
   CheckSquare,
   BarChart3,
   Shield,
+  ShieldCheck,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -54,6 +55,7 @@ export const Sidebar: React.FC = () => {
           items: [
             { id: 'organization', label: 'Organization', icon: Building2 },
             { id: 'settings', label: 'Global Settings', icon: Settings },
+            { id: 'security', label: 'Security & Access', icon: ShieldCheck },
             { id: 'job-new', label: 'Job Posting', icon: Briefcase },
             { id: 'applicants', label: 'Applicants', icon: Users },
             { id: 'requisition-code', label: 'Requisitions', icon: Layers },
