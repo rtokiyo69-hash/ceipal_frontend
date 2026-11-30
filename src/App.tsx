@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { useAppStore } from './store/appStore';
 import { LoginPage } from './features/auth/LoginPage';
 import { Sidebar } from './components/navigation/Sidebar';

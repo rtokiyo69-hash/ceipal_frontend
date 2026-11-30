@@ -264,6 +264,8 @@ export const TopBar: React.FC = () => {
   const [accountPanel, setAccountPanel] = useState<AccountPanel>(null);
   const prefersReducedMotion = useReducedMotion();
 
+  if (!currentUser) return null;
+
   const getBreadcrumbs = () => {
     switch (currentRoute) {
       case 'dashboard':

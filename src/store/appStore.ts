@@ -1,7 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import { User, UserRole } from '../types';
 import { ApiService } from '../services/api';
 import { INITIAL_USERS } from '../services/mockData';
+import { appConfig } from '../config/env';
+import { reportAppError } from '../services/errorReporting';
+import { readJson, readStorageItem, removeStorageItem, writeJson, writeStorageItem } from '../services/storage';
 
 export type AppRoute =
   | 'landing'
@@ -72,7 +75,11 @@ interface AppState {
   selectedRoleForLogin: UserRole;
 }
 
-const initialPalette = (localStorage.getItem('talent_theme_palette') as ThemePalette) || 'indigo';
+const savedPalette = readStorageItem('talent_theme_palette');
+const initialPalette: ThemePalette =
+  savedPalette === 'indigo' || savedPalette === 'emerald' || savedPalette === 'teal' || savedPalette === 'violet'
+    ? savedPalette
+    : 'indigo';
 
 // Parse URL params for direct links / new tab navigation
 function parseInitialUrlState(): { route?: AppRoute; id?: string } {
@@ -85,30 +92,21 @@ function parseInitialUrlState(): { route?: AppRoute; id?: string } {
       return { route, id };
     }
   } catch (e) {
-    console.error('URL parse error:', e);
+    reportAppError(e, 'Parsing the initial URL');
   }
   return {};
 }
 
 const initialUrlState = parseInitialUrlState();
 
-let initialUser: User | null = null;
-let initialAuth = false;
-if (typeof localStorage !== 'undefined') {
+let initialUser: User | null = readJson<User | null>('talentember_current_user', null);
+let initialAuth = initialUser !== null;
+if (initialUser && (initialUser.role as string) === 'super_admin') {
+  initialUser = { ...initialUser, role: 'admin' };
   try {
-    const savedUser = localStorage.getItem('talentember_current_user');
-    if (savedUser) {
-      const parsedUser = JSON.parse(savedUser) as User;
-      if ((parsedUser.role as string) === 'super_admin') {
-        initialUser = { ...parsedUser, role: 'admin' };
-        localStorage.setItem('talentember_current_user', JSON.stringify(initialUser));
-      } else {
-        initialUser = parsedUser;
-      }
-      initialAuth = true;
-    }
-  } catch (e) {
-    console.error('Storage parse error:', e);
+    writeJson('talentember_current_user', initialUser);
+  } catch (error) {
+    reportAppError(error, 'Migrating the saved user role');
   }
 }
 
@@ -116,7 +114,11 @@ if (typeof localStorage !== 'undefined') {
 if (initialUrlState.route && initialUrlState.route !== 'landing' && !initialAuth) {
   initialAuth = true;
   initialUser = INITIAL_USERS[2]; // Priya Sharma (Lead Recruiter)
-  ApiService.setCurrentUser(INITIAL_USERS[2]);
+  try {
+    ApiService.setCurrentUser(INITIAL_USERS[2]);
+  } catch (error) {
+    reportAppError(error, 'Saving the linked user session');
+  }
 }
 
 let globalState: AppState = {
@@ -134,12 +136,13 @@ let globalState: AppState = {
 
 export function getJobDetailUrl(jobId: string): string {
   if (typeof window !== 'undefined') {
-    const url = new URL(window.location.origin + window.location.pathname);
+    const url = new URL(appConfig.appUrl || window.location.href);
     url.searchParams.set('route', 'job-detail');
     url.searchParams.set('id', jobId);
     return url.toString();
   }
-  return `?route=job-detail&id=${jobId}`;
+  const params = new URLSearchParams({ route: 'job-detail', id: jobId });
+  return `?${params.toString()}`;
 }
 
 // Sync initial data-theme
@@ -153,37 +156,41 @@ function notify() {
   listeners.forEach((l) => l());
 }
 
+function updateState(patch: Partial<AppState>) {
+  globalState = { ...globalState, ...patch };
+  notify();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot() {
+  return globalState;
+}
+
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     const params = new URLSearchParams(window.location.search);
     const requestedRoute = (params.get('route') as AppRoute) || 'login';
     const r = requestedRoute === 'landing' ? 'login' : requestedRoute;
     const id = params.get('id') || undefined;
-    globalState.currentRoute = r;
-    globalState.selectedId = id;
+    const updates: Partial<AppState> = { currentRoute: r, selectedId: id };
     if (r !== 'login' && !globalState.isAuthenticated) {
-      globalState.isAuthenticated = true;
-      globalState.currentUser = INITIAL_USERS[2];
+      updates.isAuthenticated = true;
+      updates.currentUser = INITIAL_USERS[2];
     }
-    notify();
+    updateState(updates);
   });
 }
 
 export function useAppStore() {
-  const [, setTick] = useState(0);
-
-  useEffect(() => {
-    const listener = () => setTick((t) => t + 1);
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const navigate = (route: AppRoute, id?: string) => {
     const nextRoute = route === 'landing' ? 'login' : route;
-    globalState.currentRoute = nextRoute;
-    globalState.selectedId = id;
+    updateState({ currentRoute: nextRoute, selectedId: id });
     if (typeof window !== 'undefined') {
       try {
         const newUrl = new URL(window.location.href);
@@ -200,92 +207,96 @@ export function useAppStore() {
         }
         window.history.pushState({}, '', newUrl.toString());
       } catch (e) {
-        console.error('URL history push error:', e);
+        reportAppError(e, 'Updating the browser route');
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    notify();
   };
 
   const loginAs = (role: UserRole) => {
     const user = INITIAL_USERS.find((u) => u.role === role) || INITIAL_USERS[2];
-    globalState.currentUser = user;
-    globalState.isAuthenticated = true;
+    updateState({ currentUser: user, isAuthenticated: true, currentRoute: 'dashboard' });
     try {
-      localStorage.setItem('talentember_current_user', JSON.stringify(user));
-      localStorage.setItem('talentember_authenticated', 'true');
-    } catch (e) {
-      console.error(e);
+      writeJson('talentember_current_user', user);
+      writeStorageItem('talentember_authenticated', 'true');
+    } catch (error) {
+      reportAppError(error, 'Saving the user session');
     }
-    ApiService.setCurrentUser(user);
-    globalState.currentRoute = 'dashboard';
+    try {
+      ApiService.setCurrentUser(user);
+    } catch (error) {
+      reportAppError(error, 'Synchronizing the user session with the API service');
+    }
     if (typeof window !== 'undefined') {
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.set('route', 'dashboard');
-      newUrl.searchParams.delete('id');
-      window.history.pushState({}, '', newUrl.toString());
+      try {
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('route', 'dashboard');
+        newUrl.searchParams.delete('id');
+        window.history.pushState({}, '', newUrl.toString());
+      } catch (error) {
+        reportAppError(error, 'Updating the browser route after login');
+      }
     }
-    notify();
   };
 
   const logout = () => {
-    globalState.currentUser = null;
-    globalState.isAuthenticated = false;
-    globalState.currentRoute = 'login';
+    updateState({ currentUser: null, isAuthenticated: false, currentRoute: 'login' });
     try {
-      localStorage.removeItem('talentember_current_user');
-      localStorage.removeItem('talentember_authenticated');
-    } catch (e) {
-      console.error(e);
+      removeStorageItem('talentember_current_user');
+      removeStorageItem('talentember_authenticated');
+    } catch (error) {
+      reportAppError(error, 'Clearing the user session');
     }
     if (typeof window !== 'undefined') {
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.set('route', 'login');
-      newUrl.searchParams.delete('id');
-      window.history.pushState({}, '', newUrl.toString());
+      try {
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('route', 'login');
+        newUrl.searchParams.delete('id');
+        window.history.pushState({}, '', newUrl.toString());
+      } catch (error) {
+        reportAppError(error, 'Updating the browser route after logout');
+      }
     }
-    notify();
   };
 
   const toggleTheme = () => {
-    globalState.isDark = !globalState.isDark;
-    if (globalState.isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+    const isDark = !globalState.isDark;
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', isDark);
     }
-    notify();
+    updateState({ isDark });
   };
 
   const setThemePalette = (palette: ThemePalette) => {
-    globalState.themePalette = palette;
-    document.documentElement.setAttribute('data-theme', palette);
-    localStorage.setItem('talent_theme_palette', palette);
-    notify();
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', palette);
+    }
+    try {
+      writeStorageItem('talent_theme_palette', palette);
+    } catch (error) {
+      reportAppError(error, 'Saving the selected theme');
+    }
+    updateState({ themePalette: palette });
   };
 
   const setGlobalSearch = (open: boolean) => {
-    globalState.searchOpen = open;
-    notify();
+    updateState({ searchOpen: open });
   };
 
   const setQuickCreate = (open: boolean) => {
-    globalState.quickCreateOpen = open;
-    notify();
+    updateState({ quickCreateOpen: open });
   };
 
   const setNotifications = (open: boolean) => {
-    globalState.notificationsOpen = open;
-    notify();
+    updateState({ notificationsOpen: open });
   };
 
   const setLoginRole = (role: UserRole) => {
-    globalState.selectedRoleForLogin = role;
-    notify();
+    updateState({ selectedRoleForLogin: role });
   };
 
   return {
-    ...globalState,
+    ...state,
     navigate,
     loginAs,
     logout,
