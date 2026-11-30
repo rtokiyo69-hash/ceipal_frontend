@@ -2,6 +2,19 @@ import { useState, useEffect } from 'react';
 import { User, UserRole } from '../types';
 import { ApiService } from '../services/api';
 import { INITIAL_USERS } from '../services/mockData';
+import {
+  ThemeId,
+  ThemePalette,
+  DEFAULT_THEME_ID,
+  DEFAULT_DARK_MODE,
+  STORAGE_KEYS,
+  applyThemeToDocument,
+  getSavedThemePreference,
+  normalizeThemeId,
+  saveThemePreference
+} from '../theme/themes';
+
+export type { ThemeId, ThemePalette };
 
 export type AppRoute =
   | 'landing'
@@ -58,22 +71,18 @@ export type AppRoute =
   | 'settings'
   | 'security';
 
-export type ThemePalette = 'indigo' | 'emerald' | 'teal' | 'violet';
-
 interface AppState {
   currentRoute: AppRoute;
   selectedId?: string;
   currentUser: User | null;
   isAuthenticated: boolean;
   isDark: boolean;
-  themePalette: ThemePalette;
+  themePalette: ThemeId;
   searchOpen: boolean;
   quickCreateOpen: boolean;
   notificationsOpen: boolean;
   selectedRoleForLogin: UserRole;
 }
-
-const initialPalette = (localStorage.getItem('talent_theme_palette') as ThemePalette) || 'indigo';
 
 // Parse URL params for direct links / new tab navigation
 function parseInitialUrlState(): { route?: AppRoute; id?: string } {
@@ -114,19 +123,21 @@ if (typeof localStorage !== 'undefined') {
 }
 
 // If opened directly via a link/new tab (like ?route=job-detail), ensure recruiter access
-if (initialUrlState.route && initialUrlState.route !== 'landing' && !initialAuth) {
+if (initialUrlState.route && initialUrlState.route !== 'landing' && initialUrlState.route !== 'login' && !initialAuth) {
   initialAuth = true;
   initialUser = INITIAL_USERS[2]; // Priya Sharma (Lead Recruiter)
   ApiService.setCurrentUser(INITIAL_USERS[2]);
 }
 
+const initialThemePref = getSavedThemePreference(initialUser?.id);
+
 let globalState: AppState = {
-  currentRoute: initialUrlState.route === 'landing' ? 'login' : initialUrlState.route || 'login',
+  currentRoute: initialUrlState.route || 'landing',
   selectedId: initialUrlState.id,
   currentUser: initialUser,
   isAuthenticated: initialAuth,
-  isDark: false,
-  themePalette: initialPalette,
+  isDark: initialThemePref.isDark,
+  themePalette: initialThemePref.themeId,
   searchOpen: false,
   quickCreateOpen: false,
   notificationsOpen: false,
@@ -143,10 +154,11 @@ export function getJobDetailUrl(jobId: string): string {
   return `?route=job-detail&id=${jobId}`;
 }
 
-// Sync initial data-theme
-if (typeof document !== 'undefined') {
-  document.documentElement.setAttribute('data-theme', initialPalette);
-}
+// Track whether the user explicitly changed theme/mode in this session (e.g. on Landing or Login)
+let hasSessionThemeSelection = false;
+
+// Sync initial data-theme and dark class without transition flash
+applyThemeToDocument(initialThemePref.themeId, initialThemePref.isDark, false);
 
 const listeners = new Set<() => void>();
 
@@ -157,16 +169,36 @@ function notify() {
 if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => {
     const params = new URLSearchParams(window.location.search);
-    const requestedRoute = (params.get('route') as AppRoute) || 'login';
-    const r = requestedRoute === 'landing' ? 'login' : requestedRoute;
+    const r = (params.get('route') as AppRoute) || 'landing';
     const id = params.get('id') || undefined;
     globalState.currentRoute = r;
     globalState.selectedId = id;
-    if (r !== 'login' && !globalState.isAuthenticated) {
+    if (r !== 'login' && r !== 'landing' && !globalState.isAuthenticated) {
       globalState.isAuthenticated = true;
       globalState.currentUser = INITIAL_USERS[2];
     }
+    applyThemeToDocument(globalState.themePalette, globalState.isDark, false);
     notify();
+  });
+
+  // Synchronize theme & appearance mode across tabs
+  window.addEventListener('storage', (event) => {
+    if (
+      event.key === STORAGE_KEYS.themeId ||
+      event.key === STORAGE_KEYS.themeMode ||
+      event.key === STORAGE_KEYS.updatedAt
+    ) {
+      const synced = getSavedThemePreference(globalState.currentUser?.id);
+      if (
+        synced.themeId !== globalState.themePalette ||
+        synced.isDark !== globalState.isDark
+      ) {
+        globalState.themePalette = synced.themeId;
+        globalState.isDark = synced.isDark;
+        applyThemeToDocument(synced.themeId, synced.isDark, true);
+        notify();
+      }
+    }
   });
 }
 
@@ -182,17 +214,19 @@ export function useAppStore() {
   }, []);
 
   const navigate = (route: AppRoute, id?: string) => {
-    const nextRoute = route === 'landing' ? 'login' : route;
-    globalState.currentRoute = nextRoute;
+    globalState.currentRoute = route;
     globalState.selectedId = id;
     if (typeof window !== 'undefined') {
       try {
         const newUrl = new URL(window.location.href);
-        if (nextRoute === 'login') {
+        if (route === 'landing') {
+          newUrl.searchParams.delete('route');
+          newUrl.searchParams.delete('id');
+        } else if (route === 'login') {
           newUrl.searchParams.set('route', 'login');
           newUrl.searchParams.delete('id');
         } else {
-          newUrl.searchParams.set('route', nextRoute);
+          newUrl.searchParams.set('route', route);
           if (id) {
             newUrl.searchParams.set('id', id);
           } else {
@@ -218,6 +252,16 @@ export function useAppStore() {
     } catch (e) {
       console.error(e);
     }
+
+    // Preserve the theme selected on Landing/Login (or any newer global selection) and sync it to this user
+    const resolvedThemePref = hasSessionThemeSelection
+      ? { themeId: globalState.themePalette, isDark: globalState.isDark }
+      : getSavedThemePreference(user.id);
+    globalState.themePalette = resolvedThemePref.themeId;
+    globalState.isDark = resolvedThemePref.isDark;
+    applyThemeToDocument(resolvedThemePref.themeId, resolvedThemePref.isDark, false);
+    saveThemePreference(resolvedThemePref, user.id);
+
     ApiService.setCurrentUser(user);
     globalState.currentRoute = 'dashboard';
     if (typeof window !== 'undefined') {
@@ -239,6 +283,8 @@ export function useAppStore() {
     } catch (e) {
       console.error(e);
     }
+    applyThemeToDocument(globalState.themePalette, globalState.isDark, false);
+    saveThemePreference({ themeId: globalState.themePalette, isDark: globalState.isDark }, null);
     if (typeof window !== 'undefined') {
       const newUrl = new URL(window.location.href);
       newUrl.searchParams.set('route', 'login');
@@ -248,20 +294,43 @@ export function useAppStore() {
     notify();
   };
 
-  const toggleTheme = () => {
-    globalState.isDark = !globalState.isDark;
-    if (globalState.isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
+  const setThemeMode = (isDark: boolean) => {
+    if (globalState.isDark === isDark) return;
+    hasSessionThemeSelection = true;
+    globalState.isDark = isDark;
+    applyThemeToDocument(globalState.themePalette, isDark, true);
+    saveThemePreference(
+      { themeId: globalState.themePalette, isDark },
+      globalState.currentUser?.id
+    );
     notify();
   };
 
-  const setThemePalette = (palette: ThemePalette) => {
-    globalState.themePalette = palette;
-    document.documentElement.setAttribute('data-theme', palette);
-    localStorage.setItem('talent_theme_palette', palette);
+  const toggleTheme = () => {
+    setThemeMode(!globalState.isDark);
+  };
+
+  const setThemePalette = (palette: ThemeId) => {
+    const normalized = normalizeThemeId(palette);
+    hasSessionThemeSelection = true;
+    globalState.themePalette = normalized;
+    applyThemeToDocument(normalized, globalState.isDark, true);
+    saveThemePreference(
+      { themeId: normalized, isDark: globalState.isDark },
+      globalState.currentUser?.id
+    );
+    notify();
+  };
+
+  const resetTheme = () => {
+    hasSessionThemeSelection = true;
+    globalState.themePalette = DEFAULT_THEME_ID;
+    globalState.isDark = DEFAULT_DARK_MODE;
+    applyThemeToDocument(DEFAULT_THEME_ID, DEFAULT_DARK_MODE, true);
+    saveThemePreference(
+      { themeId: DEFAULT_THEME_ID, isDark: DEFAULT_DARK_MODE },
+      globalState.currentUser?.id
+    );
     notify();
   };
 
@@ -291,7 +360,9 @@ export function useAppStore() {
     loginAs,
     logout,
     toggleTheme,
+    setThemeMode,
     setThemePalette,
+    resetTheme,
     setGlobalSearch,
     setQuickCreate,
     setNotifications,

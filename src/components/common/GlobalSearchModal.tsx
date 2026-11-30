@@ -59,30 +59,35 @@ export const GlobalSearchModal: React.FC = () => {
     : [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="w-full max-w-2xl bg-white dark:bg-[#1E293B] rounded-2xl shadow-2xl border border-[#D8E3F1] dark:border-[#334155] overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-[#080D1C]/60 backdrop-blur-sm transition-opacity duration-150"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) setGlobalSearch(false);
+      }}
+    >
+      <div className="glass-elevated w-full max-w-2xl rounded-2xl overflow-hidden">
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-[#D8E3F1] dark:border-[#334155]">
-          <Search className="w-5 h-5 text-[#1E293B] shrink-0" />
+        <div className="flex items-center gap-3 px-4 py-3.5 border-b border-theme">
+          <Search className="w-5 h-5 text-theme-primary dark:text-blue-300 shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search candidates, skills (Rust, AWS), jobs, clients..."
             autoFocus
-            className="flex-1 bg-transparent text-sm text-[#1E293B] dark:text-[#FFFFFF] placeholder-[#64748B] focus:outline-none"
+            className="flex-1 bg-transparent text-sm text-theme-ink placeholder:text-theme-muted focus:outline-none border-0 shadow-none"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="p-1 text-[#64748B] hover:text-[#1E293B] dark:hover:text-white"
+              className="p-1 rounded-lg text-theme-muted hover:text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
           )}
           <kbd
             onClick={() => setGlobalSearch(false)}
-            className="px-2 py-1 text-[11px] font-mono bg-[#FFFFFF] dark:bg-[#475569] text-[#64748B] dark:text-[#FFFFFF] border border-[#D8E3F1] dark:border-[#475569] rounded cursor-pointer"
+            className="px-2 py-1 text-[11px] font-mono bg-theme-bg text-theme-muted border border-theme rounded-lg cursor-pointer hover:text-theme-ink"
           >
             ESC
           </kbd>
@@ -91,27 +96,30 @@ export const GlobalSearchModal: React.FC = () => {
         {/* Results Area */}
         <div className="max-h-96 overflow-y-auto p-4 space-y-4">
           {!query && (
-            <div className="py-8 text-center text-xs text-[#64748B] dark:text-[#BFDBFE]">
+            <div className="py-8 text-center text-xs text-theme-muted">
               <p>Type keywords to search across candidates, job postings, and accounts.</p>
-              <div className="mt-3 flex justify-center gap-2">
-                <span
+              <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
                   onClick={() => setQuery('Rust')}
-                  className="px-2.5 py-1 bg-[#FFFFFF] dark:bg-[#475569] text-[#1E293B] dark:text-[#FFFFFF] border border-[#D8E3F1] dark:border-[#475569] rounded-lg text-xs cursor-pointer hover:border-[#2563EB]"
+                  className="px-3 py-1.5 bg-theme-surface dark:bg-theme-surface-elevated text-theme-ink border border-theme rounded-xl text-xs font-medium cursor-pointer hover:border-theme-primary hover:text-theme-primary transition-colors"
                 >
                   Skill: Rust
-                </span>
-                <span
+                </button>
+                <button
+                  type="button"
                   onClick={() => setQuery('Architect')}
-                  className="px-2.5 py-1 bg-[#FFFFFF] dark:bg-[#475569] text-[#1E293B] dark:text-[#FFFFFF] border border-[#D8E3F1] dark:border-[#475569] rounded-lg text-xs cursor-pointer hover:border-[#2563EB]"
+                  className="px-3 py-1.5 bg-theme-surface dark:bg-theme-surface-elevated text-theme-ink border border-theme rounded-xl text-xs font-medium cursor-pointer hover:border-theme-primary hover:text-theme-primary transition-colors"
                 >
                   Title: Architect
-                </span>
-                <span
+                </button>
+                <button
+                  type="button"
                   onClick={() => setQuery('CloudScale')}
-                  className="px-2.5 py-1 bg-[#FFFFFF] dark:bg-[#475569] text-[#1E293B] dark:text-[#FFFFFF] border border-[#D8E3F1] dark:border-[#475569] rounded-lg text-xs cursor-pointer hover:border-[#2563EB]"
+                  className="px-3 py-1.5 bg-theme-surface dark:bg-theme-surface-elevated text-theme-ink border border-theme rounded-xl text-xs font-medium cursor-pointer hover:border-theme-primary hover:text-theme-primary transition-colors"
                 >
                   Client: CloudScale
-                </span>
+                </button>
               </div>
             </div>
           )}
@@ -119,7 +127,7 @@ export const GlobalSearchModal: React.FC = () => {
           {/* Candidates */}
           {filteredApplicants.length > 0 && (
             <div>
-              <div className="text-[11px] font-mono tracking-wider text-[#64748B] uppercase mb-2">
+              <div className="text-[11px] font-semibold tracking-wider text-theme-muted uppercase mb-2 px-1">
                 Candidates ({filteredApplicants.length})
               </div>
               <div className="space-y-1">
@@ -130,20 +138,20 @@ export const GlobalSearchModal: React.FC = () => {
                       navigate('applicant-detail', a.id);
                       setGlobalSearch(false);
                     }}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#FFFFFF] dark:hover:bg-[#475569] cursor-pointer transition-colors"
+                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-theme-surface-hover cursor-pointer transition-colors duration-150"
                   >
-                    <div className="flex items-center gap-3">
-                      <img src={a.avatar} alt={a.name} className="w-8 h-8 rounded-full object-cover ring-1 ring-[#2563EB]/30" />
-                      <div>
-                        <div className="text-xs font-semibold text-[#1E293B] dark:text-white">{a.name}</div>
-                        <div className="text-[11px] text-[#64748B] dark:text-[#BFDBFE]">{a.currentDesignation} · {a.location}</div>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img src={a.avatar} alt={a.name} className="w-8 h-8 rounded-full object-cover ring-1 ring-theme-primary/30 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-theme-ink truncate">{a.name}</div>
+                        <div className="text-[11px] text-theme-secondary truncate">{a.currentDesignation} · {a.location}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-[#276749] dark:text-[#8AC9A7] bg-[#8AC9A7]/20 px-2 py-0.5 rounded border border-[#8AC9A7]/40">
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
                         {a.matchScore}% Match
                       </span>
-                      <ChevronRight className="w-4 h-4 text-[#64748B]" />
+                      <ChevronRight className="w-4 h-4 text-theme-muted" />
                     </div>
                   </div>
                 ))}
@@ -154,7 +162,7 @@ export const GlobalSearchModal: React.FC = () => {
           {/* Jobs */}
           {filteredJobs.length > 0 && (
             <div>
-              <div className="text-[11px] font-mono tracking-wider text-[#64748B] uppercase mb-2">
+              <div className="text-[11px] font-semibold tracking-wider text-theme-muted uppercase mb-2 px-1">
                 Job Postings ({filteredJobs.length})
               </div>
               <div className="space-y-1">
@@ -165,16 +173,16 @@ export const GlobalSearchModal: React.FC = () => {
                       navigate('job-detail', j.id);
                       setGlobalSearch(false);
                     }}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#FFFFFF] dark:hover:bg-[#475569] cursor-pointer transition-colors"
+                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-theme-surface-hover cursor-pointer transition-colors duration-150"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Briefcase className="w-4 h-4 text-[#1E293B]" />
-                      <div>
-                        <div className="text-xs font-semibold text-[#1E293B] dark:text-white">{j.title}</div>
-                        <div className="text-[11px] text-[#64748B] dark:text-[#BFDBFE]">{j.client} · {j.location}</div>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Briefcase className="w-4 h-4 text-theme-primary shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-semibold text-theme-ink truncate">{j.title}</div>
+                        <div className="text-[11px] text-theme-secondary truncate">{j.client} · {j.location}</div>
                       </div>
                     </div>
-                    <span className="text-xs font-mono font-semibold text-[#1E293B]">${j.billRate}/hr</span>
+                    <span className="text-xs font-mono font-semibold text-theme-ink tabular-nums shrink-0">${j.billRate}/hr</span>
                   </div>
                 ))}
               </div>
@@ -184,7 +192,7 @@ export const GlobalSearchModal: React.FC = () => {
           {/* Clients */}
           {filteredClients.length > 0 && (
             <div>
-              <div className="text-[11px] font-mono tracking-wider text-[#64748B] uppercase mb-2">
+              <div className="text-[11px] font-semibold tracking-wider text-theme-muted uppercase mb-2 px-1">
                 Accounts ({filteredClients.length})
               </div>
               <div className="space-y-1">
@@ -195,13 +203,13 @@ export const GlobalSearchModal: React.FC = () => {
                       navigate('clients');
                       setGlobalSearch(false);
                     }}
-                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-[#FFFFFF] dark:hover:bg-[#475569] cursor-pointer transition-colors"
+                    className="flex items-center justify-between p-2.5 rounded-xl hover:bg-theme-surface-hover cursor-pointer transition-colors duration-150"
                   >
-                    <div className="flex items-center gap-2.5">
-                      <Building2 className="w-4 h-4 text-[#1E293B]" />
-                      <div className="text-xs font-medium text-[#1E293B] dark:text-white">{c.name}</div>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <Building2 className="w-4 h-4 text-theme-primary shrink-0" />
+                      <div className="text-xs font-semibold text-theme-ink truncate">{c.name}</div>
                     </div>
-                    <span className="text-xs text-[#64748B] dark:text-[#BFDBFE]">{c.industry}</span>
+                    <span className="text-xs text-theme-secondary shrink-0">{c.industry}</span>
                   </div>
                 ))}
               </div>
@@ -209,7 +217,7 @@ export const GlobalSearchModal: React.FC = () => {
           )}
 
           {query && filteredApplicants.length === 0 && filteredJobs.length === 0 && filteredClients.length === 0 && (
-            <div className="py-8 text-center text-xs text-[#64748B]">
+            <div className="py-8 text-center text-xs text-theme-muted">
               No matching candidates, jobs, or accounts found for "{query}".
             </div>
           )}

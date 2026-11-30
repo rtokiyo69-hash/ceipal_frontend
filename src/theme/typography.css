@@ -1,0 +1,378 @@
+/* ============================================================================
+ * CENTRALIZED TYPOGRAPHY SYSTEM — SINGLE SOURCE OF TRUTH
+ * ============================================================================
+ * Enforces one uniform font family, modular type scale, weights, line heights,
+ * and letter spacing across every module, heading, subheading, body copy,
+ * label, button, form field, table, dropdown, modal, and navigation element.
+ * ============================================================================ */
+
+:root {
+  /* 1. Unified Font Families */
+  --font-family-base: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family-heading: var(--font-family-base);
+  --font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* 2. Modular Font Size Scale */
+  --type-size-display: 2rem;       /* 32px — Hero & executive page banners */
+  --type-size-h1: 1.5rem;          /* 24px — Primary page titles */
+  --type-size-h2: 1.25rem;         /* 20px — Section & modal titles */
+  --type-size-h3: 1rem;            /* 16px — Card titles & subheadings */
+  --type-size-h4: 0.875rem;        /* 14px — Group titles & compact headings */
+  --type-size-body: 0.875rem;      /* 14px — Standard body text & inputs */
+  --type-size-body-sm: 0.8125rem;  /* 13px — Dense enterprise copy, nav, table cells */
+  --type-size-label: 0.75rem;      /* 12px — Form labels, buttons (sm), metadata */
+  --type-size-caption: 0.75rem;    /* 12px — Captions, helper text, secondary meta */
+  --type-size-micro: 0.6875rem;    /* 11px — Table headers, uppercase tags, micro badges */
+
+  /* 3. Standardized Line Heights */
+  --type-leading-display: 1.2;
+  --type-leading-h1: 1.25;
+  --type-leading-h2: 1.3;
+  --type-leading-h3: 1.35;
+  --type-leading-h4: 1.4;
+  --type-leading-body: 1.5;
+  --type-leading-body-sm: 1.45;
+  --type-leading-label: 1.35;
+  --type-leading-caption: 1.35;
+  --type-leading-micro: 1.3;
+
+  /* 4. Standardized Font Weights */
+  --type-weight-regular: 400;
+  --type-weight-medium: 500;
+  --type-weight-semibold: 600;
+  --type-weight-bold: 700;
+
+  /* 5. Standardized Letter Spacing */
+  --type-tracking-display: -0.025em;
+  --type-tracking-heading: -0.015em;
+  --type-tracking-subheading: -0.01em;
+  --type-tracking-normal: 0em;
+  --type-tracking-label: 0.005em;
+  --type-tracking-uppercase: 0.04em;
+}
+
+/* ============================================================================
+ * BASE ELEMENT TYPOGRAPHY DEFAULTS
+ * ============================================================================ */
+@layer base {
+  html {
+    font-family: var(--font-family-base);
+    font-size: 16px;
+    line-height: var(--type-leading-body);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    font-family: var(--font-family-base);
+    font-size: var(--type-size-body);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body);
+    letter-spacing: var(--type-tracking-normal);
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-family-heading);
+    letter-spacing: var(--type-tracking-heading);
+  }
+
+  h1 {
+    font-size: var(--type-size-h1);
+    line-height: var(--type-leading-h1);
+    font-weight: var(--type-weight-bold);
+  }
+
+  h2 {
+    font-size: var(--type-size-h2);
+    line-height: var(--type-leading-h2);
+    font-weight: var(--type-weight-semibold);
+  }
+
+  h3 {
+    font-size: var(--type-size-h3);
+    line-height: var(--type-leading-h3);
+    font-weight: var(--type-weight-semibold);
+    letter-spacing: var(--type-tracking-subheading);
+  }
+
+  h4, h5, h6 {
+    font-size: var(--type-size-h4);
+    line-height: var(--type-leading-h4);
+    font-weight: var(--type-weight-semibold);
+    letter-spacing: var(--type-tracking-normal);
+  }
+
+  p {
+    line-height: var(--type-leading-body);
+  }
+
+  label {
+    font-family: var(--font-family-base);
+    font-size: var(--type-size-label);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-label);
+    letter-spacing: var(--type-tracking-label);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--font-family-base);
+    letter-spacing: var(--type-tracking-normal);
+  }
+
+  button {
+    font-weight: var(--type-weight-medium);
+    line-height: var(--type-leading-label);
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: var(--type-size-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+  }
+
+  table {
+    font-family: var(--font-family-base);
+    font-size: var(--type-size-body-sm);
+    line-height: var(--type-leading-body-sm);
+  }
+
+  thead th {
+    font-size: var(--type-size-micro);
+    font-weight: var(--type-weight-semibold);
+    line-height: var(--type-leading-micro);
+    letter-spacing: var(--type-tracking-uppercase);
+  }
+
+  tbody td {
+    font-size: var(--type-size-body-sm);
+    font-weight: var(--type-weight-regular);
+    line-height: var(--type-leading-body-sm);
+  }
+
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-family-mono);
+  }
+}
+
+/* ============================================================================
+ * SEMANTIC TYPOGRAPHY UTILITY CLASSES (FOR EXISTING & NEW COMPONENTS)
+ * ============================================================================ */
+.type-display {
+  font-family: var(--font-family-heading);
+  font-size: var(--type-size-display);
+  line-height: var(--type-leading-display);
+  font-weight: var(--type-weight-bold);
+  letter-spacing: var(--type-tracking-display);
+}
+
+.type-h1 {
+  font-family: var(--font-family-heading);
+  font-size: var(--type-size-h1);
+  line-height: var(--type-leading-h1);
+  font-weight: var(--type-weight-bold);
+  letter-spacing: var(--type-tracking-heading);
+}
+
+.type-h2 {
+  font-family: var(--font-family-heading);
+  font-size: var(--type-size-h2);
+  line-height: var(--type-leading-h2);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-heading);
+}
+
+.type-h3 {
+  font-family: var(--font-family-heading);
+  font-size: var(--type-size-h3);
+  line-height: var(--type-leading-h3);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-subheading);
+}
+
+.type-h4,
+.type-subheading {
+  font-family: var(--font-family-heading);
+  font-size: var(--type-size-h4);
+  line-height: var(--type-leading-h4);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-normal);
+}
+
+.type-body {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body);
+  line-height: var(--type-leading-body);
+  font-weight: var(--type-weight-regular);
+  letter-spacing: var(--type-tracking-normal);
+}
+
+.type-body-sm {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-body-sm);
+  font-weight: var(--type-weight-regular);
+  letter-spacing: var(--type-tracking-normal);
+}
+
+.type-label {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-label);
+  line-height: var(--type-leading-label);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-label);
+}
+
+.type-caption {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-caption);
+  line-height: var(--type-leading-caption);
+  font-weight: var(--type-weight-medium);
+  letter-spacing: var(--type-tracking-label);
+}
+
+.type-micro {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-micro);
+  line-height: var(--type-leading-micro);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-uppercase);
+}
+
+.type-button {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-label);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-normal);
+}
+
+.type-input {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-body-sm);
+  font-weight: var(--type-weight-regular);
+}
+
+.type-table-header {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-micro);
+  line-height: var(--type-leading-micro);
+  font-weight: var(--type-weight-semibold);
+  letter-spacing: var(--type-tracking-uppercase);
+  text-transform: uppercase;
+}
+
+.type-table-cell {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-body-sm);
+  font-weight: var(--type-weight-regular);
+}
+
+.type-nav {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-label);
+  font-weight: var(--type-weight-medium);
+}
+
+/* ============================================================================
+ * GLOBAL COMPONENT TYPOGRAPHY HARMONIZATION
+ * Keeps form controls, tables, dropdowns, modals, navigation, and legacy
+ * arbitrary pixel classes snapped cleanly to the centralized scale.
+ * ============================================================================ */
+
+/* Dropdown menus, select menus, and popovers */
+[role="menu"],
+[role="listbox"] {
+  font-family: var(--font-family-base);
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-body-sm);
+}
+
+[role="menuitem"],
+[role="option"] {
+  font-family: var(--font-family-base);
+  line-height: var(--type-leading-label);
+  letter-spacing: var(--type-tracking-normal);
+}
+
+/* Modal headers & copy */
+[role="dialog"] {
+  font-family: var(--font-family-base);
+}
+
+[role="dialog"] h2,
+[role="dialog"] h3 {
+  font-family: var(--font-family-heading);
+  letter-spacing: var(--type-tracking-heading);
+}
+
+/* Navigation rails & headers */
+nav,
+aside[data-app-sidebar="true"] {
+  font-family: var(--font-family-base);
+}
+
+/* Snap legacy arbitrary pixel font classes onto the modular scale (excluding rich-text email canvas) */
+:is(
+  [class~="text-[7.5px]"],
+  [class~="text-[8px]"],
+  [class~="text-[9px]"],
+  [class~="text-[9.5px]"],
+  [class~="text-[10px]"],
+  [class~="text-[10.5px]"],
+  [class~="text-[11px]"]
+):not([contenteditable="true"]):not([contenteditable="true"] *) {
+  font-size: var(--type-size-micro);
+  line-height: var(--type-leading-micro);
+}
+
+:is(
+  [class~="text-[11.5px]"],
+  [class~="text-[12px]"]
+):not([contenteditable="true"]):not([contenteditable="true"] *) {
+  font-size: var(--type-size-label);
+  line-height: var(--type-leading-label);
+}
+
+:is(
+  [class~="text-[12.5px]"],
+  [class~="text-[13px]"]
+):not([contenteditable="true"]):not([contenteditable="true"] *) {
+  font-size: var(--type-size-body-sm);
+  line-height: var(--type-leading-body-sm);
+}
+
+[class~="text-[14px]"]:not([contenteditable="true"]):not([contenteditable="true"] *) {
+  font-size: var(--type-size-body);
+  line-height: var(--type-leading-body);
+}
+
+[class~="text-[15px]"]:not([contenteditable="true"]):not([contenteditable="true"] *) {
+  font-size: var(--type-size-h3);
+  line-height: var(--type-leading-h3);
+}
+
+:is(
+  [class~="text-[17px]"],
+  [class~="text-[18px]"]
+):not([contenteditable="true"]):not([contenteditable="true"] *) {
+  font-size: var(--type-size-h2);
+  line-height: var(--type-leading-h2);
+}
+
+/* Ensure any legacy font-['Outfit'] class resolves to the single unified heading font */
+[class~="font-['Outfit']"] {
+  font-family: var(--font-family-heading);
+}

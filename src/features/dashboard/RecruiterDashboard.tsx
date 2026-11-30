@@ -36,13 +36,13 @@ type DashboardPipelineStage = {
 };
 
 const stages: DashboardPipelineStage[] = [
-  { name: 'Sourced', stage: 'New', statuses: ['New'], fill: '#2563EB' },
-  { name: 'Applied', stage: 'Submitted', statuses: ['Submitted'], fill: '#2563EB' },
-  { name: 'Screen', stage: 'Screening', statuses: ['Screening'], fill: '#64748B' },
-  { name: 'Technical', stage: 'Interview', statuses: ['Interview', 'Selected'], fill: '#64748B' },
-  { name: 'Offer', stage: 'Offered', statuses: ['Offered'], fill: '#64748B' },
-  { name: 'Hired', stage: 'Hired', statuses: ['Hired'], fill: '#64748B' },
-  { name: 'Archived', stage: 'Rejected', statuses: ['Rejected'], fill: '#8A96A3' }
+  { name: 'Sourced', stage: 'New', statuses: ['New'], fill: 'var(--theme-primary)' },
+  { name: 'Applied', stage: 'Submitted', statuses: ['Submitted'], fill: 'var(--theme-primary-500)' },
+  { name: 'Screen', stage: 'Screening', statuses: ['Screening'], fill: 'var(--theme-text-muted)' },
+  { name: 'Technical', stage: 'Interview', statuses: ['Interview', 'Selected'], fill: 'var(--theme-text-muted)' },
+  { name: 'Offer', stage: 'Offered', statuses: ['Offered'], fill: 'var(--theme-text-muted)' },
+  { name: 'Hired', stage: 'Hired', statuses: ['Hired'], fill: 'var(--theme-success-soft)' },
+  { name: 'Archived', stage: 'Rejected', statuses: ['Rejected'], fill: 'var(--theme-text-subtle)' }
 ];
 
 const formatInterviewDate = (date: string) =>
@@ -223,31 +223,38 @@ export const RecruiterDashboard: React.FC = () => {
       )}
       <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#1E293B] dark:text-[#64748B]">
+          <p className="text-xs font-semibold tracking-wide text-theme-primary dark:text-blue-300">
             ATS · Dashboard
           </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-[#1E293B] dark:text-white sm:text-4xl">
+          <h1 className="mt-1 text-2xl sm:text-3xl font-bold tracking-tight text-theme-ink">
             {section === 'overview' ? 'Team overview' : 'Recruiting reports'}
           </h1>
-          <p className="mt-2 text-sm text-[#64748B] dark:text-[#BFDBFE]">
+          <p className="mt-1.5 text-sm text-theme-secondary">
             {section === 'overview'
               ? 'A team-wide view of candidates, open roles, upcoming interviews, and recruiting activity.'
               : 'Detailed recruiter performance, hiring velocity, and sourcing analytics.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#D8E3F1] bg-white p-1 dark:border-[#334155] dark:bg-[#475569]" role="tablist" aria-label="Dashboard sections">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-xl border border-theme bg-theme-surface dark:bg-theme-surface p-1 shadow-xs" role="tablist" aria-label="Dashboard sections">
             <button
               type="button"
               role="tab"
               aria-selected={section === 'overview'}
               onClick={() => selectSection('overview')}
-              className={`relative isolate rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${section === 'overview' ? 'text-[#1E293B] dark:text-[#FFFFFF]' : 'text-[#64748B] hover:text-[#1E293B] dark:text-[#BFDBFE] dark:hover:text-white'}`}
+              className={`relative isolate rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                section === 'overview' ? 'text-white' : 'text-theme-secondary hover:text-theme-ink'
+              }`}
             >
               {section === 'overview' && (
                 <motion.span
                   layoutId="recruiter-dashboard-tab"
-                  className="absolute inset-0 z-0 rounded-lg bg-[#FFFFFF] shadow-sm dark:bg-[#475569]"
+                  className="absolute inset-0 z-0 rounded-lg"
+                  style={{
+                    backgroundColor: 'var(--theme-tab-active-bg)',
+                    backgroundImage: 'var(--theme-tab-active-gradient)',
+                    boxShadow: 'var(--theme-tab-active-shadow)'
+                  }}
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}
@@ -258,25 +265,32 @@ export const RecruiterDashboard: React.FC = () => {
               role="tab"
               aria-selected={section === 'reports'}
               onClick={openReports}
-              className={`relative isolate inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${section === 'reports' ? 'text-[#1E293B] dark:text-[#FFFFFF]' : 'text-[#64748B] hover:text-[#1E293B] dark:text-[#BFDBFE] dark:hover:text-white'}`}
+              className={`relative isolate inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                section === 'reports' ? 'text-white' : 'text-theme-secondary hover:text-theme-ink'
+              }`}
             >
               {section === 'reports' && (
                 <motion.span
                   layoutId="recruiter-dashboard-tab"
-                  className="absolute inset-0 z-0 rounded-lg bg-[#FFFFFF] shadow-sm dark:bg-[#475569]"
+                  className="absolute inset-0 z-0 rounded-lg"
+                  style={{
+                    backgroundColor: 'var(--theme-tab-active-bg)',
+                    backgroundImage: 'var(--theme-tab-active-gradient)',
+                    boxShadow: 'var(--theme-tab-active-shadow)'
+                  }}
                   transition={{ type: 'spring', stiffness: 420, damping: 34 }}
                 />
               )}
               <span className="relative z-10 inline-flex items-center gap-2">
-              <FileBarChart2 className="h-4 w-4" />
-              Tables &amp; reports
+                <FileBarChart2 className="h-4 w-4" />
+                Tables &amp; reports
               </span>
             </button>
           </div>
           <button
             type="button"
             onClick={() => navigate('applicant-new')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1D4ED8]"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition-all duration-150 cursor-pointer"
           >
             <UserRoundPlus className="h-4 w-4" />
             Add candidate
@@ -335,8 +349,8 @@ export const RecruiterDashboard: React.FC = () => {
                     <Tooltip
                       cursor={{ fill: 'rgba(148,163,184,0.07)' }}
                       contentStyle={isDark
-                        ? { background: '#2563EB', border: '1px solid #334155', borderRadius: 12, color: '#FFFFFF' }
-                        : { background: '#ffffff', border: '1px solid #D8E3F1', borderRadius: 12, color: '#2563EB', boxShadow: '0 8px 24px rgba(15,23,42,0.12)' }}
+                        ? { background: 'var(--theme-primary)', border: '1px solid var(--theme-border)', borderRadius: 12, color: 'var(--theme-on-primary)' }
+                        : { background: 'var(--theme-surface)', border: '1px solid var(--theme-border)', borderRadius: 12, color: 'var(--theme-primary)', boxShadow: '0 8px 24px rgba(15,23,42,0.12)' }}
                     />
                     <Bar dataKey="count" name="Candidates" radius={[0, 7, 7, 0]} maxBarSize={22}>
                       {pipelineData.map(stage => (

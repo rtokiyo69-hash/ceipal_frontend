@@ -1,36 +1,111 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
-  Briefcase,
-  Users,
-  Building2,
-  Layers,
   ArrowRight,
-  ShieldCheck,
-  CheckCircle,
-  BarChart,
+  BarChart3,
+  Briefcase,
+  Building2,
   Calendar,
-  Sparkles,
-  ChevronDown,
-  Globe,
-  FileCheck2,
-  Clock,
-  Compass,
-  Zap,
-  TrendingUp,
-  X,
-  Palette
+  Cpu,
+  Menu,
+  Search,
+  UserCheck,
+  Users,
+  X
 } from 'lucide-react';
+import { useAppStore } from '../../store/appStore';
 import { Logo } from '../../components/common/Logo';
-import { TalentNetwork3D } from '../../components/common/TalentNetwork3D';
-import { useAppStore, ThemePalette } from '../../store/appStore';
+import { ThemeCustomizer } from '../../components/common/ThemeCustomizer';
+import { HeroEcosystem3D } from './HeroEcosystem3D';
+import { ProductShowcaseSection } from './ProductShowcaseSection';
+import { WorkflowSection } from './WorkflowSection';
+import { AnalyticsSection } from './AnalyticsSection';
+
+const CAPABILITIES = [
+  {
+    number: '01',
+    title: 'Applicant Tracking',
+    icon: Users,
+    description:
+      'Centralize candidate profiles, structured resume parsing, document vaults, recruiter notes, and source attribution across your entire talent pool.'
+  },
+  {
+    number: '02',
+    title: 'Job & Requisition Management',
+    icon: Briefcase,
+    description:
+      'Create, approve, and manage requisitions with client rate cards, requisition codes, priority routing, and VMS channel alignment.'
+  },
+  {
+    number: '03',
+    title: 'AI Candidate Matching',
+    icon: Cpu,
+    description:
+      'Evaluate skill alignment and experience relevance between indexed candidate resumes and open job requisitions in real time.'
+  },
+  {
+    number: '04',
+    title: 'Vendor Management',
+    icon: Building2,
+    description:
+      'Coordinate external staffing suppliers with compliance verification, candidate feed tracking, and transparent supplier performance visibility.'
+  },
+  {
+    number: '05',
+    title: 'Interview & Submission Management',
+    icon: Calendar,
+    description:
+      'Run structured client submission approvals, coordinate multi-round technical and hiring-manager interviews, and capture panel feedback.'
+  },
+  {
+    number: '06',
+    title: 'Placement Operations',
+    icon: UserCheck,
+    description:
+      'Manage contract and permanent placements with bill-rate and pay-rate spreads, gross margin tracking, and assignment duration records.'
+  },
+  {
+    number: '07',
+    title: 'Advanced Candidate Search',
+    icon: Search,
+    description:
+      'Filter talent rapidly across primary skills, experience bands, locations, sources, and pipeline stages with instant recruiter lookup.'
+  },
+  {
+    number: '08',
+    title: 'Recruitment Analytics',
+    icon: BarChart3,
+    description:
+      'Monitor funnel conversion, recruiter activity, active requisitions, interview throughput, and placement margins from one reporting hub.'
+  }
+];
+
+const NAV_LINKS = [
+  { label: 'Capabilities', id: 'capabilities' },
+  { label: 'Platform', id: 'showcase' },
+  { label: 'Workflow', id: 'workflow' },
+  { label: 'Analytics', id: 'analytics' }
+];
 
 export const LandingPage: React.FC = () => {
-  const { navigate, setLoginRole, themePalette, setThemePalette } = useAppStore();
-  const [cookieConsentAccepted, setCookieConsentAccepted] = useState(false);
-  const [activeTab, setActiveTab] = useState<'ats' | 'vms' | 'workforce'>('ats');
-  const [offerDropdown, setOfferDropdown] = useState(false);
-  const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const [demoSubmitted, setDemoSubmitted] = useState(false);
+  const { navigate, setLoginRole, isAuthenticated } = useAppStore();
+  const prefersReducedMotion = useReducedMotion();
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const handleScroll = () => {
+      setScrolled(container.scrollTop > 20);
+    };
+
+    handleScroll();
+    container.addEventListener('scroll', handleScroll, { passive: true });
+    return () => container.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const handleLoginClick = () => {
     navigate('login');
@@ -38,680 +113,478 @@ export const LandingPage: React.FC = () => {
 
   const handleStartDemo = (role: 'recruiter' | 'manager' | 'admin' = 'recruiter') => {
     setLoginRole(role);
-    navigate('login');
+    navigate(isAuthenticated ? 'dashboard' : 'login');
+  };
+
+  const scrollToSection = (sectionId: string) => {
+    setMobileMenuOpen(false);
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+    }
+  };
+
+  const scrollToTop = () => {
+    setMobileMenuOpen(false);
+    scrollContainerRef.current?.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth'
+    });
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-slate-950 text-[#1E293B] dark:text-slate-100 selection:bg-[#2563EB] selection:text-white">
-      {/* Announcement Bar */}
-      <div className="bg-[#2563EB] text-[#FFFFFF] px-4 py-2 text-xs font-medium border-b border-[#24456C] flex items-center justify-center gap-3">
-        <span className="flex items-center gap-1.5 text-[#1E293B]">
-          <Sparkles className="w-3.5 h-3.5 text-[#1E293B]" />
-          <span className="font-semibold text-white">ATS 2026.4 Enterprise Edition:</span>
-        </span>
-        <span className="hidden sm:inline text-[#FFFFFF]">
-          Unified ATS, Vendor Management &amp; Global Workforce Operations with instant skill indexing.
-        </span>
-        <button
-          onClick={() => handleStartDemo('recruiter')}
-          className="text-[#1E293B] hover:text-white font-semibold underline underline-offset-2 transition-colors ml-1"
-        >
-          Launch Recruiter Workspace →
-        </button>
-      </div>
+    <div
+      ref={scrollContainerRef}
+      className="h-dvh w-full overflow-y-auto overflow-x-hidden bg-[var(--landing-bg)] text-white selection:bg-[var(--landing-accent)] selection:text-white"
+    >
+      {/* =====================================================================
+       * STICKY NAVIGATION BAR (3-Zone Top Bar Contract)
+       * =================================================================== */}
+      <header
+        className={`sticky top-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? 'backdrop-blur-xl border-b border-[var(--landing-card-dark-border)] shadow-[0_12px_36px_rgba(1,1,9,0.55)]'
+            : 'backdrop-blur-md border-b border-white/[0.06]'
+        }`}
+        style={{
+          backgroundColor: scrolled ? 'var(--landing-header-bg)' : 'var(--landing-header-top)'
+        }}
+      >
+        <div className="max-w-[1200px] mx-auto px-5 sm:px-8 h-[72px] flex items-center justify-between gap-8">
+          {/* Zone 1: Brand Logo */}
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="ATS Platform Home"
+            className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent-bright)] rounded-lg"
+          >
+            <Logo size="md" tone="landing" />
+          </button>
 
-      {/* Header Navigation (§2 Top Bar Contract) */}
-      <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#1E293B]/95 backdrop-blur-md border-b border-[#D8E3F1] dark:border-slate-800">
-        <div className="max-w-7xl mx-auto px-6 h-18 flex items-center justify-between gap-8">
-          {/* Zone 1: Single text element wordmark */}
-          <div onClick={() => navigate('landing')} className="cursor-pointer">
-            <Logo size="md" />
-          </div>
-
-          {/* Zone 2: Clean single-line text links */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#1E293B] dark:text-slate-300">
-            <div className="relative group">
+          {/* Zone 2: Clean Single-Line Navigation Links */}
+          <nav
+            aria-label="Primary navigation"
+            className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--landing-muted-dark)]"
+          >
+            {NAV_LINKS.map((item) => (
               <button
-                onClick={() => setOfferDropdown(!offerDropdown)}
-                className="flex items-center gap-1 hover:text-[#1E293B] dark:hover:text-[#64748B] transition-colors whitespace-nowrap shrink-0"
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="relative py-1 hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 after:content-[''] after:absolute after:left-0 after:right-0 after:bottom-0 after:h-[1.5px] after:bg-[var(--landing-accent-bright)] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200 focus-visible:outline-none focus-visible:text-white"
               >
-                <span>What We Offer</span>
-                <ChevronDown className="w-3.5 h-3.5" />
+                {item.label}
               </button>
-              <div className="absolute top-full -left-4 pt-2 hidden group-hover:block">
-                <div className="w-64 bg-white dark:bg-slate-800 border border-[#D8E3F1] dark:border-slate-700 rounded-xl shadow-xl p-2 text-xs">
-                  <div
-                    onClick={() => setActiveTab('ats')}
-                    className="p-2 rounded-lg hover:bg-[#FFFFFF] dark:hover:bg-slate-700/50 cursor-pointer"
-                  >
-                    <div className="font-semibold text-[#1E293B] dark:text-white">Unified ATS Engine</div>
-                    <div className="text-[11px] text-[#64748B]">Fast multi-format resume parsing &amp; pipeline</div>
-                  </div>
-                  <div
-                    onClick={() => setActiveTab('vms')}
-                    className="p-2 rounded-lg hover:bg-[#FFFFFF] dark:hover:bg-slate-700/50 cursor-pointer"
-                  >
-                    <div className="font-semibold text-[#1E293B] dark:text-white">Vendor Management (VMS)</div>
-                    <div className="text-[11px] text-[#64748B]">Supplier contracts &amp; compliance automation</div>
-                  </div>
-                  <div
-                    onClick={() => setActiveTab('workforce')}
-                    className="p-2 rounded-lg hover:bg-[#FFFFFF] dark:hover:bg-slate-700/50 cursor-pointer"
-                  >
-                    <div className="font-semibold text-[#1E293B] dark:text-white">Workforce &amp; Placements</div>
-                    <div className="text-[11px] text-[#64748B]">Contract margins, bill rates &amp; time tracking</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <a href="#solutions" className="hover:text-[#1E293B] dark:hover:text-[#64748B] transition-colors whitespace-nowrap shrink-0">
-              Solutions
-            </a>
-            <a href="#capabilities" className="hover:text-[#1E293B] dark:hover:text-[#64748B] transition-colors whitespace-nowrap shrink-0">
-              Capabilities
-            </a>
-            <a href="#pricing" className="hover:text-[#1E293B] dark:hover:text-[#64748B] transition-colors whitespace-nowrap shrink-0">
-              Pricing
-            </a>
-            <a href="#testimonials" className="hover:text-[#1E293B] dark:hover:text-[#64748B] transition-colors whitespace-nowrap shrink-0">
-              Case Studies
-            </a>
+            ))}
           </nav>
 
-          {/* Zone 3: Primary Action buttons */}
-          <div className="flex items-center gap-3 shrink-0">
+          {/* Zone 3: Theme Customizer + Existing Login / Workspace Action */}
+          <div className="hidden md:flex items-center gap-3.5 shrink-0">
+            <ThemeCustomizer variant="landing" />
             <button
+              type="button"
               onClick={handleLoginClick}
-              className="px-4 py-2 text-xs font-semibold text-[#1E293B] dark:text-slate-200 hover:text-[#1E293B] dark:hover:text-[#64748B] transition-colors whitespace-nowrap"
+              className="text-sm font-medium text-[var(--landing-muted-dark)] hover:text-white transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent-bright)] rounded-lg px-2 py-1"
             >
               Sign In
             </button>
             <button
+              type="button"
               onClick={() => handleStartDemo('recruiter')}
-              className="px-4 py-2 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-xs shadow-[#2563EB]/30 transition-all whitespace-nowrap"
+              style={{
+                background: 'var(--landing-cta-gradient)',
+                boxShadow: '0 8px 24px var(--landing-glow-b)'
+              }}
+              className="px-5 py-2.5 rounded-[11px] hover:brightness-110 text-white text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent-soft)]"
             >
-              Launch Live App
+              Get Started
+            </button>
+          </div>
+
+          {/* Mobile Controls */}
+          <div className="md:hidden flex items-center gap-2">
+            <ThemeCustomizer variant="landing" />
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-[10px] text-[var(--landing-muted-dark)] hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
+
+        {/* Mobile Drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden border-t border-white/10 bg-[var(--landing-bg)]/95 backdrop-blur-xl px-5 py-4 space-y-3">
+            <div className="flex flex-col gap-1">
+              {NAV_LINKS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToSection(item.id)}
+                  className="w-full text-left px-3 py-2.5 rounded-[10px] text-sm font-medium text-[var(--landing-muted-dark)] hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <div className="pt-2 border-t border-white/10 flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleLoginClick}
+                className="flex-1 py-2.5 rounded-[10px] border border-white/15 text-sm font-semibold text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => handleStartDemo('recruiter')}
+                style={{ background: 'var(--landing-cta-gradient)' }}
+                className="flex-1 py-2.5 rounded-[10px] text-sm font-semibold text-white cursor-pointer"
+              >
+                Get Started
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
-      {/* Hero Section: Modern High-Impact Split Layout */}
-      <section className="relative pt-12 pb-20 px-6 max-w-7xl mx-auto overflow-hidden">
-        <div className="grid lg:grid-cols-12 gap-12 items-center">
-          {/* Left Column: Heading, Proposition, Primary CTAs */}
-          <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#FFFFFF] dark:bg-[#1E293B]/20 border border-[#2563EB]/30 rounded-full text-xs font-mono text-[#1E293B] dark:text-[#FFFFFF]">
-              <span>ENTERPRISE TALENT ARCHITECTURE</span>
-              <span>·</span>
-              <span className="text-[#64748B]">CEIPAL-INSPIRED VELOCITY</span>
-            </div>
+      {/* =====================================================================
+       * SECTION 1 — CINEMATIC DARK HERO (Theme-Adaptive Atmospheric Lighting)
+       * =================================================================== */}
+      <section className="relative overflow-hidden bg-[var(--landing-bg)] pt-10 pb-20 sm:pt-14 sm:pb-24 lg:pt-16 lg:pb-28 px-5 sm:px-8">
+        {/* Atmospheric Lighting & Subtle Architectural Grid */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="absolute -top-36 left-[12%] w-[560px] h-[420px] rounded-full blur-[72px]"
+            style={{ background: 'radial-gradient(circle, var(--landing-glow-a) 0%, transparent 72%)' }}
+          />
+          <div
+            className="absolute top-[10%] -right-24 w-[620px] h-[540px] rounded-full blur-[84px]"
+            style={{ background: 'radial-gradient(circle, var(--landing-glow-b) 0%, transparent 72%)' }}
+          />
+          <div
+            className="absolute inset-0 opacity-[0.14]"
+            style={{
+              backgroundImage:
+                'linear-gradient(to right, rgba(255,255,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.14) 1px, transparent 1px)',
+              backgroundSize: '72px 72px',
+              maskImage: 'radial-gradient(ellipse 75% 65% at 55% 40%, #000 10%, transparent 80%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 75% 65% at 55% 40%, #000 10%, transparent 80%)'
+            }}
+          />
+        </div>
 
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-display font-extrabold tracking-tight leading-[1.08] text-[#1E293B] dark:text-white text-balance">
-              The Unified Talent Platform for Hiring, Vendors &amp; Workforce
-            </h1>
+        <div className="relative max-w-[1200px] mx-auto grid lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+          {/* Left Column: Typography & Actions */}
+          <div className="lg:col-span-6 space-y-7">
+            <motion.p
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+              className="text-xs sm:text-[13px] font-semibold tracking-wider text-[var(--landing-accent-soft)]"
+            >
+              Enterprise ATS &amp; VMS Platform
+            </motion.p>
 
-            <p className="text-base sm:text-lg text-[#64748B] leading-relaxed max-w-xl">
-              Transform your recruitment operations with one intelligent platform to manage jobs,
-              applicants, clients, vendors, and workforce operations with unmatched precision.
-            </p>
+            <motion.h1
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="font-display text-[clamp(2.35rem,4.3vw,3.95rem)] font-bold tracking-tight leading-[1.06] text-white text-balance"
+            >
+              One{' '}
+              <span
+                className="bg-clip-text text-transparent"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(90deg, var(--landing-accent-bright), var(--landing-accent-soft), var(--landing-accent))'
+                }}
+              >
+                Intelligent Platform.
+              </span>{' '}
+              Every{' '}
+              <span
+                className="bg-clip-text text-transparent"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(90deg, var(--landing-accent-soft), var(--landing-accent-bright))'
+                }}
+              >
+                Recruitment Operation.
+              </span>
+            </motion.h1>
 
-            <div className="pt-2 flex flex-wrap items-center gap-4">
+            <motion.p
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className="text-base sm:text-[17px] text-[var(--landing-muted-dark)] leading-relaxed max-w-[52ch]"
+            >
+              Streamline talent acquisition, requisitions, candidate management, vendor collaboration, and placements through one connected ATS &amp; VMS platform.
+            </motion.p>
+
+            {/* Primary & Secondary CTAs */}
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="pt-1 flex flex-wrap items-center gap-4"
+            >
               <button
+                type="button"
+                onClick={() => scrollToSection('showcase')}
+                style={{
+                  background: 'var(--landing-cta-gradient)',
+                  boxShadow: '0 12px 34px var(--landing-glow-b)'
+                }}
+                className="group inline-flex items-center gap-2.5 px-6 py-3.5 rounded-[12px] hover:brightness-110 text-white text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent-soft)]"
+              >
+                <span>Explore Platform</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => handleStartDemo('recruiter')}
-                className="px-6 py-3 text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-md shadow-[#2563EB]/30 transition-all flex items-center gap-2 group cursor-pointer"
+                className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[12px] bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--landing-card-dark-border)] hover:border-white/40 text-white text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent-soft)]"
               >
-                <span>Launch Recruiter Workspace</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                <span>Get Started</span>
               </button>
+            </motion.div>
 
+            {/* Clean Unboxed Role Workspace Shortcuts */}
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.34 }}
+              className="pt-4 border-t border-white/[0.09] flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--landing-muted-dark)]"
+            >
+              <span>Direct workspace access:</span>
               <button
-                onClick={() => setDemoModalOpen(true)}
-                className="px-5 py-3 text-sm font-semibold text-[#1E293B] dark:text-slate-200 bg-white dark:bg-slate-800 border border-[#D8E3F1] dark:border-slate-700 hover:border-[#2563EB] rounded-xl transition-all shadow-xs"
-              >
-                Request Enterprise Demo
-              </button>
-            </div>
-
-            {/* Claim-to-Proof Metric Strip */}
-            <div className="pt-8 border-t border-[#D8E3F1] dark:border-slate-800 grid grid-cols-3 gap-6">
-              <div>
-                <div className="text-2xl font-bold font-mono text-[#1E293B] dark:text-white tabular-nums">
-                  3.8x
-                </div>
-                <div className="text-xs text-[#64748B] mt-0.5">Faster Submissions</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold font-mono text-[#1E293B] dark:text-[#64748B] tabular-nums">
-                  94.2%
-                </div>
-                <div className="text-xs text-[#64748B] mt-0.5">Resume Match Accuracy</div>
-              </div>
-              <div>
-                <div className="text-2xl font-bold font-mono text-[#2E7D5B] dark:text-[#8AC9A7] tabular-nums">48 Hrs</div>
-                <div className="text-xs text-[#64748B] mt-0.5">Avg Time-to-Interview</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: 3D Interactive Scene with Layered Depth */}
-          <div className="lg:col-span-6 relative">
-            <div className="relative rounded-3xl bg-[#2563EB] border border-[#24456C] shadow-2xl overflow-hidden p-2">
-              <TalentNetwork3D height="500px" interactive={true} />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Solutions Tab Strip */}
-      <section id="solutions" className="py-20 px-6 bg-white dark:bg-[#1E293B] border-y border-[#D8E3F1] dark:border-slate-800">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-3">
-            <div className="text-xs font-mono text-[#1E293B] dark:text-[#64748B] tracking-widest uppercase">
-              Core Platform Taxonomy
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-display font-bold text-[#1E293B] dark:text-white">
-              Architected for Enterprise Staffing &amp; Corporate Teams
-            </h2>
-            <p className="text-sm text-[#64748B]">
-              Eliminate fragmented ATS silos, email spreadsheets, and disconnected vendor billing with a unified operating system.
-            </p>
-          </div>
-
-          {/* Interactive Feature Segment Selector */}
-          <div className="flex justify-center">
-            <div className="inline-flex p-1 bg-[#FFFFFF] dark:bg-slate-800 border border-[#D8E3F1] dark:border-slate-700 rounded-xl">
-              <button
-                onClick={() => setActiveTab('ats')}
-                className={`px-5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  activeTab === 'ats'
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'text-[#64748B] hover:text-[#1E293B]'
-                }`}
-              >
-                01. Applicant Tracking &amp; Pipeline
-              </button>
-              <button
-                onClick={() => setActiveTab('vms')}
-                className={`px-5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  activeTab === 'vms'
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'text-[#64748B] hover:text-[#1E293B]'
-                }`}
-              >
-                02. Vendor Management (VMS)
-              </button>
-              <button
-                onClick={() => setActiveTab('workforce')}
-                className={`px-5 py-2 text-xs font-semibold rounded-lg transition-all ${
-                  activeTab === 'workforce'
-                    ? 'bg-[#2563EB] text-white shadow-xs'
-                    : 'text-[#64748B] hover:text-[#1E293B]'
-                }`}
-              >
-                03. Placements &amp; Workforce
-              </button>
-            </div>
-          </div>
-
-          {/* Active Tab Showcase */}
-          {activeTab === 'ats' && (
-            <div className="grid md:grid-cols-3 gap-6 animate-in fade-in duration-200">
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <Zap className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">6-Way Ingestion &amp; Parsing</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Extract deep skills, education, employment timelines, and certs via direct PDF drag-and-drop, Dropbox, Box, OneDrive, or bulk folder processing.
-                </p>
-                <div className="pt-2 text-xs font-mono text-indigo-600 dark:text-indigo-400">✓ Semantic entity normalization</div>
-              </div>
-
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                  <TrendingUp className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Smart Candidate Match Index</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Real-time match scoring evaluates candidate resumes against open job requisitions, highlighting core competencies and experience gaps.
-                </p>
-                <div className="pt-2 text-xs font-mono text-blue-600 dark:text-blue-400">✓ Algorithmic relevance scoring</div>
-              </div>
-
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <Compass className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Visual Drag &amp; Drop Funnel</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Manage candidates through 8 standardized recruitment stages: New, Screening, Submitted, Interview, Selected, Offered, Hired, and Rejected.
-                </p>
-                <div className="pt-2 text-xs font-mono text-emerald-600">✓ Stage-based audit trail</div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'vms' && (
-            <div className="grid md:grid-cols-3 gap-6 animate-in fade-in duration-200">
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <Layers className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Supplier Tiering &amp; Distribution</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Broadcast requisitions to preferred staffing vendors based on category, geographical coverage, and historical candidate placement speed.
-                </p>
-                <div className="pt-2 text-xs font-mono text-indigo-600 dark:text-indigo-400">✓ Automated SLA dispatch</div>
-              </div>
-
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Compliance &amp; Insurance Checks</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Track vendor COI expirations, Master Services Agreements (MSAs), and Right to Represent (RTR) documentation automatically.
-                </p>
-                <div className="pt-2 text-xs font-mono text-emerald-600">✓ Zero non-compliant submissions</div>
-              </div>
-
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950/80 flex items-center justify-center text-violet-600 dark:text-violet-400">
-                  <BarChart className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Vendor Scorecards &amp; Margins</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Evaluate vendor performance by submission response time, interview acceptance rates, and gross billing margins.
-                </p>
-                <div className="pt-2 text-xs font-mono text-violet-600 dark:text-violet-400">✓ Transparent margin breakdown</div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'workforce' && (
-            <div className="grid md:grid-cols-3 gap-6 animate-in fade-in duration-200">
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
-                  <FileCheck2 className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Contract &amp; Permanent Placements</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Generate structured onboarding dossiers, calculate net bill vs pay rates, and enforce automated contract end-date extensions.
-                </p>
-                <div className="pt-2 text-xs font-mono text-indigo-600 dark:text-indigo-400">✓ W2, 1099 &amp; C2C workflows</div>
-              </div>
-
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/80 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Real-Time Margin Tracking</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Monitor gross margin percentages across all live contractor placements with automated alerts for sub-target spreads.
-                </p>
-                <div className="pt-2 text-xs font-mono text-emerald-600">✓ Live profit calculation</div>
-              </div>
-
-              <div className="p-6 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/80 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Client Account Portfolios</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Maintain 360-degree client profiles with linked jobs, submissions, hiring managers, bill histories, and rate negotiations.
-                </p>
-                <div className="pt-2 text-xs font-mono text-blue-600 dark:text-blue-400">✓ Enterprise account CRM</div>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Recruiter Workspace Visual Showcase Section */}
-      <section id="capabilities" className="py-20 px-6 max-w-7xl mx-auto">
-        <div className="grid lg:grid-cols-12 gap-12 items-center">
-          <div className="lg:col-span-5 space-y-5">
-            <div className="text-xs font-mono text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-              High-Velocity Recruiter Experience
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-display font-bold text-slate-900 dark:text-white">
-              Built for Recruiters Who Move at Lightning Speed
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Every millisecond counts when placing top-tier technical and executive talent. ATS equips recruiters with keyboard shortcuts, instant boolean search, direct resume previews, and 1-click submission approvals.
-            </p>
-
-            <div className="space-y-3 pt-2 text-xs font-medium">
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                <span>Instant boolean keyword &amp; radius candidate search</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                <span>Automated submission package generator with redacted resumes</span>
-              </div>
-              <div className="flex items-center gap-2.5">
-                <CheckCircle className="w-4 h-4 text-emerald-600" />
-                <span>Synchronized interview calendar with Google Meet &amp; Zoom</span>
-              </div>
-            </div>
-
-            <div className="pt-4">
-              <button
+                type="button"
                 onClick={() => handleStartDemo('recruiter')}
-                className="px-5 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-all"
+                className="text-white hover:text-[var(--landing-accent-soft)] font-medium transition-colors cursor-pointer"
               >
-                Test-Drive Recruiter Workspace →
+                Recruiter
               </button>
-            </div>
+              <span aria-hidden="true" className="text-white/25">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => handleStartDemo('manager')}
+                className="text-white hover:text-[var(--landing-accent-soft)] font-medium transition-colors cursor-pointer"
+              >
+                Manager
+              </button>
+              <span aria-hidden="true" className="text-white/25">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={() => handleStartDemo('admin')}
+                className="text-white hover:text-[var(--landing-accent-soft)] font-medium transition-colors cursor-pointer"
+              >
+                Admin
+              </button>
+            </motion.div>
           </div>
 
-          <div className="lg:col-span-7">
-            <div className="rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-2xl relative bg-[#0B1120]">
-              <img
-                src="/src/assets/images/recruiter_workspace_showcase_1793866557667.jpg"
-                alt="Recruiter Workspace Showcase"
-                className="w-full h-auto object-cover opacity-90"
-              />
-              <div className="absolute bottom-4 left-4 right-4 bg-slate-900/90 backdrop-blur-md p-4 rounded-2xl border border-slate-800 flex items-center justify-between text-xs text-white">
-                <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-emerald-500" />
-                  <span>Interactive Live Recruiter Desk</span>
-                </div>
-                <span className="font-mono text-cyan-400">0 Dead-Clicks · 100% Functional</span>
-              </div>
-            </div>
+          {/* Right Column: Floating Isometric 3D Recruitment Ecosystem */}
+          <div className="lg:col-span-6">
+            <HeroEcosystem3D />
           </div>
         </div>
       </section>
 
-      {/* Customer Proof & Testimonials Section */}
-      <section id="testimonials" className="py-20 px-6 bg-white dark:bg-slate-900 border-y border-slate-200 dark:border-slate-800">
-        <div className="max-w-7xl mx-auto space-y-12">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <div className="text-xs font-mono text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-              Proven Enterprise ROI
-            </div>
-            <h2 className="text-3xl font-display font-bold text-slate-900 dark:text-white">
-              Trusted by Premier Staffing Agencies &amp; Global Enterprises
+      {/* =====================================================================
+       * SECTION 2 — PLATFORM CAPABILITIES (Theme-Adaptive Deep Gradient)
+       * =================================================================== */}
+      <section
+        id="capabilities"
+        className="relative py-24 sm:py-28 px-5 sm:px-8 text-white overflow-hidden"
+        style={{
+          background:
+            'linear-gradient(180deg, var(--landing-navy-start) 0%, var(--landing-navy-mid) 38%, var(--landing-navy-end) 100%)'
+        }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-0 h-px"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent, var(--landing-accent-bright), transparent)',
+            opacity: 0.38
+          }}
+        />
+
+        <div className="relative max-w-[1200px] mx-auto space-y-14">
+          {/* Heading */}
+          <div className="max-w-2xl space-y-3.5">
+            <p className="text-xs font-semibold tracking-wider text-[var(--landing-accent-soft)]">
+              Platform Capabilities
+            </p>
+            <h2 className="font-display text-3xl sm:text-4xl lg:text-[2.65rem] font-bold tracking-tight text-white leading-[1.12] text-balance">
+              Everything Your Recruitment Team Needs. In One Place.
             </h2>
+            <p className="text-[15px] sm:text-base text-[var(--landing-muted-dark)] leading-relaxed">
+              Purpose-built operational modules engineered for staffing firms and enterprise talent teams running high-volume ATS and VMS workflows.
+            </p>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-8">
-            <div className="p-8 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-4">
-              <p className="text-sm text-slate-700 dark:text-slate-200 italic leading-relaxed">
-                "Switching from our legacy ATS cut our recruiter submission turnaround from 3 days to under 4 hours. The visual candidate pipeline and automated client submission packet saved our recruiters over 15 hours per week."
-              </p>
-              <div className="flex items-center gap-3 pt-2">
-                <img
-                  src="/src/assets/images/candidate_profile_marcus_1793866558379.jpg"
-                  alt="Marcus Vance"
-                  className="w-11 h-11 rounded-full object-cover ring-2 ring-indigo-500"
-                />
-                <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">Marcus Vance</div>
-                  <div className="text-[11px] text-slate-500">VP of Talent Acquisition, FinEdge Capital</div>
-                </div>
-              </div>
-            </div>
+          {/* 8 Core Capability Cards */}
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+            {CAPABILITIES.map((cap, idx) => {
+              const Icon = cap.icon;
+              return (
+                <motion.article
+                  key={cap.title}
+                  initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: prefersReducedMotion ? 0 : idx * 0.04 }}
+                  className="group p-6 rounded-[18px] bg-[var(--landing-card-dark)] hover:bg-[var(--landing-card-dark-hover)] border border-[var(--landing-card-dark-border)] hover:border-[var(--landing-accent-soft)]/50 backdrop-blur-md transition-all duration-200 hover:-translate-y-1 flex flex-col justify-between gap-5 shadow-[0_14px_34px_rgba(1,1,9,0.28)]"
+                >
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div
+                        className="w-10 h-10 rounded-[12px] border flex items-center justify-center text-[var(--landing-accent-soft)] group-hover:bg-[var(--landing-accent)] group-hover:text-white transition-colors duration-200"
+                        style={{
+                          backgroundColor: 'color-mix(in srgb, var(--landing-accent) 20%, transparent)',
+                          borderColor: 'color-mix(in srgb, var(--landing-accent-bright) 42%, transparent)'
+                        }}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <span className="font-mono text-xs text-[var(--landing-accent-soft)]/75 tabular-nums">
+                        {cap.number}
+                      </span>
+                    </div>
 
-            <div className="p-8 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-4">
-              <p className="text-sm text-slate-700 dark:text-slate-200 italic leading-relaxed">
-                "The Vendor Management and margin calculations alone justified our enterprise investment. We now have complete transparency into 28 staffing agency partners with zero compliance breaches over the last four quarters."
-              </p>
-              <div className="flex items-center gap-3 pt-2">
-                <img
-                  src="/src/assets/images/candidate_profile_ananya_1793866559236.jpg"
-                  alt="Ananya Deshmukh"
-                  className="w-11 h-11 rounded-full object-cover ring-2 ring-emerald-500"
-                />
-                <div>
-                  <div className="text-xs font-bold text-slate-900 dark:text-white">Ananya Deshmukh</div>
-                  <div className="text-[11px] text-slate-500">Head of Global Cloud Engineering Hiring</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Pricing Comparison Matrix */}
-      <section id="pricing" className="py-20 px-6 max-w-7xl mx-auto space-y-12">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
-          <div className="text-xs font-mono text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">
-            Predictable Scalable Pricing
-          </div>
-          <h2 className="text-3xl font-display font-bold text-slate-900 dark:text-white">
-            Transparent Plans for Growing &amp; Global Teams
-          </h2>
-        </div>
-
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="p-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl space-y-6">
-            <div>
-              <div className="text-xs font-mono text-slate-500 uppercase">For Boutique Agencies</div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mt-1">Growth Staffing</h3>
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold font-mono text-slate-900 dark:text-white tabular-nums">$79</span>
-                <span className="text-xs text-slate-500">/ recruiter / mo</span>
-              </div>
-            </div>
-            <ul className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
-              <li className="flex items-center gap-2">✓ Up to 10 active recruiters</li>
-              <li className="flex items-center gap-2">✓ Full ATS with 6-way resume parsing</li>
-              <li className="flex items-center gap-2">✓ Interactive candidate pipeline Kanban</li>
-              <li className="flex items-center gap-2">✓ Client submission &amp; interview scheduling</li>
-            </ul>
-            <button
-              onClick={() => handleStartDemo('recruiter')}
-              className="w-full py-2.5 text-xs font-semibold text-[#1E293B] dark:text-white border border-[#D8E3F1] dark:border-slate-700 hover:border-[#2563EB] rounded-xl transition-colors"
-            >
-              Start Free Trial
-            </button>
-          </div>
-
-          <div className="p-8 bg-[#2563EB] text-white border-2 border-[#2563EB] rounded-3xl space-y-6 shadow-xl relative">
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-0.5 bg-[#2563EB] text-white text-[10px] font-mono font-bold uppercase rounded-full shadow-sm">
-              Most Popular
-            </div>
-            <div>
-              <div className="text-xs font-mono text-[#FFFFFF] uppercase">For Scaling Operations</div>
-              <h3 className="text-xl font-bold text-white mt-1">Enterprise Unified</h3>
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold font-mono text-white tabular-nums">$149</span>
-                <span className="text-xs text-[#FFFFFF]">/ recruiter / mo</span>
-              </div>
-            </div>
-            <ul className="space-y-3 text-xs text-[#FFFFFF]">
-              <li className="flex items-center gap-2">✓ Unlimited recruiters &amp; managers</li>
-              <li className="flex items-center gap-2">✓ Full VMS with Vendor Compliance Auditing</li>
-              <li className="flex items-center gap-2">✓ Manager Submission Approval Workflow</li>
-              <li className="flex items-center gap-2">✓ Placement Margin &amp; Rate Tracking</li>
-              <li className="flex items-center gap-2">✓ Advanced Boolean &amp; Radius Talent Search</li>
-            </ul>
-            <button
-              onClick={() => handleStartDemo('manager')}
-              className="w-full py-2.5 text-xs font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-md transition-all cursor-pointer"
-            >
-              Launch Enterprise Trial
-            </button>
-          </div>
-
-          <div className="p-8 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-slate-800 rounded-3xl space-y-6">
-            <div>
-              <div className="text-xs font-mono text-[#64748B] uppercase">For Global Conglomerates</div>
-              <h3 className="text-xl font-bold text-[#1E293B] dark:text-white mt-1">Custom Platform</h3>
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold font-mono text-[#1E293B] dark:text-white tabular-nums">Custom</span>
-              </div>
-            </div>
-            <ul className="space-y-3 text-xs text-[#64748B]">
-              <li className="flex items-center gap-2">✓ Dedicated single-tenant cloud deployment</li>
-              <li className="flex items-center gap-2">✓ Custom ERP &amp; HRIS integration</li>
-              <li className="flex items-center gap-2">✓ Granular RBAC &amp; immutable audit logs</li>
-              <li className="flex items-center gap-2">✓ 24/7 Enterprise SLA &amp; account manager</li>
-            </ul>
-            <button
-              onClick={() => handleStartDemo('admin')}
-              className="w-full py-2.5 text-xs font-semibold text-[#1E293B] dark:text-white border border-[#D8E3F1] dark:border-slate-700 hover:border-[#2563EB] rounded-xl transition-colors"
-            >
-              Contact Sales
-            </button>
+                    <div className="space-y-2">
+                      <h3 className="text-[15px] font-bold text-white tracking-tight leading-snug">
+                        {cap.title}
+                      </h3>
+                      <p className="text-[13px] text-[var(--landing-muted-dark)] leading-relaxed">
+                        {cap.description}
+                      </p>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Final Call to Action */}
-      <section className="py-20 px-6 bg-[#2563EB] text-white text-center border-t border-[#24456C]">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#24456C] rounded-full text-xs font-mono text-[#1E293B]">
-            READY TO MODERNIZE RECRUITMENT OPERATIONS?
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-display font-extrabold text-white">
-            Experience the Unified Talent Platform
-          </h2>
-          <p className="text-sm text-[#FFFFFF] leading-relaxed max-w-xl mx-auto">
-            Log in directly as Admin, Recruitment Practice Manager, or Lead Recruiter to explore the complete workflows with realistic production datasets.
+      {/* =====================================================================
+       * SECTION 3 — INTERACTIVE PRODUCT SHOWCASE (Light Neutral Transition)
+       * =================================================================== */}
+      <ProductShowcaseSection onOpenWorkspace={handleStartDemo} />
+
+      {/* =====================================================================
+       * SECTION 4 — RECRUITMENT WORKFLOW VISUALIZATION (Dark Blue)
+       * =================================================================== */}
+      <WorkflowSection scrollContainerRef={scrollContainerRef} />
+
+      {/* =====================================================================
+       * SECTION 5 — ANALYTICS & INTELLIGENCE (Light Professional)
+       * =================================================================== */}
+      <AnalyticsSection />
+
+      {/* =====================================================================
+       * SECTION 6 — FINAL CTA & FOOTER (Theme-Adaptive Atmospheric Horizon)
+       * =================================================================== */}
+      <section className="relative py-24 sm:py-28 px-5 sm:px-8 bg-[var(--landing-bg)] text-white overflow-hidden">
+        {/* Atmospheric Horizon Glow */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div
+            className="absolute -bottom-32 left-1/2 -translate-x-1/2 w-[820px] h-[360px] rounded-full blur-[72px]"
+            style={{ background: 'radial-gradient(ellipse at center, var(--landing-glow-b) 0%, var(--landing-glow-a) 45%, transparent 74%)' }}
+          />
+          <div
+            className="absolute top-0 inset-x-0 h-px"
+            style={{ background: 'linear-gradient(90deg, transparent, var(--landing-accent), transparent)', opacity: 0.42 }}
+          />
+        </div>
+
+        <div className="relative max-w-[820px] mx-auto text-center space-y-7">
+          <p className="text-xs font-semibold tracking-wider text-[var(--landing-accent-soft)]">
+            Unified Talent Operations
           </p>
-          <div className="pt-2 flex flex-wrap justify-center gap-4">
+          <h2 className="font-display text-3xl sm:text-4xl lg:text-[3rem] font-bold tracking-tight leading-[1.08] text-white text-balance">
+            Bring Every Requisition, Candidate, and Vendor Into One Workspace.
+          </h2>
+          <p className="text-base text-[var(--landing-muted-dark)] leading-relaxed max-w-[54ch] mx-auto">
+            Sign in to explore the live Recruiter, Manager, or Admin workspaces with integrated requisitions, candidate matching, interviews, and placement operations.
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
             <button
+              type="button"
               onClick={() => handleStartDemo('recruiter')}
-              className="px-6 py-3 text-xs font-bold text-white bg-[#2563EB] hover:bg-[#1D4ED8] rounded-xl shadow-lg shadow-[#2563EB]/30 transition-all cursor-pointer"
+              style={{
+                background: 'var(--landing-cta-gradient)',
+                boxShadow: '0 12px 34px var(--landing-glow-b)'
+              }}
+              className="inline-flex items-center gap-2 px-6 py-3.5 rounded-[12px] hover:brightness-110 text-white text-sm font-semibold transition-all duration-200 cursor-pointer whitespace-nowrap"
             >
-              Sign In as Recruiter
+              <span>Get Started</span>
+              <ArrowRight className="w-4 h-4" />
             </button>
+
             <button
+              type="button"
               onClick={() => handleStartDemo('manager')}
-              className="px-6 py-3 text-xs font-bold text-[#FFFFFF] bg-[#2563EB] hover:bg-[#5833AA] rounded-xl border border-[#2563EB] transition-all cursor-pointer"
+              className="px-5 py-3.5 rounded-[12px] bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--landing-card-dark-border)] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              Sign In as Manager
+              Manager Workspace
             </button>
+
             <button
+              type="button"
               onClick={() => handleStartDemo('admin')}
-              className="px-6 py-3 text-xs font-bold text-white bg-[#24456C] hover:bg-[#1E40AF] rounded-xl border border-[#2563EB]/40 transition-all cursor-pointer"
+              className="px-5 py-3.5 rounded-[12px] bg-white/[0.04] hover:bg-white/[0.09] border border-[var(--landing-card-dark-border)] text-white text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap"
             >
-              Sign In as Admin
+              Admin Workspace
             </button>
           </div>
         </div>
       </section>
 
-      {/* Professional Footer */}
-      <footer className="py-12 px-6 bg-[#070B14] text-slate-400 border-t border-slate-800 text-xs">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-          <Logo size="sm" />
-          <div className="flex items-center gap-6">
-            <a href="#solutions" className="hover:text-white transition-colors">Solutions</a>
-            <a href="#capabilities" className="hover:text-white transition-colors">Capabilities</a>
-            <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
-            <span
+      {/* Quiet Enterprise Footer */}
+      <footer className="bg-[var(--landing-bg)] border-t border-white/[0.08] py-10 px-5 sm:px-8 text-xs text-[var(--landing-muted-dark)]">
+        <div className="max-w-[1200px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+          <Logo size="md" tone="landing" />
+
+          <div className="flex flex-wrap items-center justify-center gap-6">
+            {NAV_LINKS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {item.label}
+              </button>
+            ))}
+            <button
+              type="button"
               onClick={handleLoginClick}
-              className="hover:text-white cursor-pointer transition-colors"
+              className="hover:text-white transition-colors cursor-pointer whitespace-nowrap"
             >
               Sign In
-            </span>
+            </button>
           </div>
-          <div>© 2026 ATS Inc. All rights reserved. Enterprise Unified Talent Platform.</div>
+
+          <div className="text-white/45">
+            © 2026 ATS Platform · Unified ATS &amp; VMS Operations
+          </div>
         </div>
       </footer>
-
-      {/* Cookie Consent Banner */}
-      {!cookieConsentAccepted && (
-        <div className="fixed bottom-4 left-4 right-4 md:left-auto md:right-4 md:max-w-md z-50 p-4 bg-[#2563EB] text-white border border-[#2563EB] rounded-2xl shadow-2xl flex items-center justify-between gap-4 text-xs animate-in slide-in-from-bottom duration-200">
-          <div>
-            We use essential cookies to maintain secure sessions and optimize candidate matching.
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => setCookieConsentAccepted(true)}
-              className="px-3 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold rounded-lg transition-colors whitespace-nowrap"
-            >
-              Accept All
-            </button>
-            <button
-              onClick={() => setCookieConsentAccepted(true)}
-              className="p-1 text-[#FFFFFF] hover:text-white"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Enterprise Demo Request Modal */}
-      {demoModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-[#1E293B] dark:text-white">
-                Request Enterprise Talent Demo
-              </h3>
-              <button onClick={() => setDemoModalOpen(false)} className="text-[#64748B] hover:text-[#1E293B] dark:hover:text-white">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {demoSubmitted ? (
-              <div className="py-6 text-center space-y-2">
-                <CheckCircle className="w-10 h-10 text-[#8AC9A7] mx-auto" />
-                <div className="text-sm font-bold text-[#1E293B] dark:text-white">Demo Request Received!</div>
-                <div className="text-xs text-[#64748B]">
-                  An enterprise account architect will connect with you within 2 business hours.
-                </div>
-                <button
-                  onClick={() => setDemoModalOpen(false)}
-                  className="mt-4 px-4 py-2 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-lg"
-                >
-                  Done
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setDemoSubmitted(true);
-                }}
-                className="space-y-3 text-xs"
-              >
-                <div>
-                  <label className="block font-medium text-[#64748B] mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Rachel Adams"
-                    className="w-full px-3 py-2 bg-[#FFFFFF] dark:bg-slate-800 border border-[#D8E3F1] dark:border-slate-700 rounded-lg text-[#1E293B] dark:text-white focus:outline-none focus:border-[#2563EB]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-[#64748B] mb-1">Work Email</label>
-                  <input
-                    type="email"
-                    required
-                    placeholder="rachel@enterprise-staffing.com"
-                    className="w-full px-3 py-2 bg-[#FFFFFF] dark:bg-slate-800 border border-[#D8E3F1] dark:border-slate-700 rounded-lg text-[#1E293B] dark:text-white focus:outline-none focus:border-[#2563EB]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-medium text-[#64748B] mb-1">Company Size</label>
-                  <select className="w-full px-3 py-2 bg-[#FFFFFF] dark:bg-slate-800 border border-[#D8E3F1] dark:border-slate-700 rounded-lg text-[#1E293B] dark:text-white focus:outline-none focus:border-[#2563EB]">
-                    <option>10 - 50 Recruiters</option>
-                    <option>50 - 250 Recruiters</option>
-                    <option>250+ Enterprise Scale</option>
-                  </select>
-                </div>
-                <button
-                  type="submit"
-                  className="w-full py-2.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold rounded-lg shadow-sm transition-colors mt-2"
-                >
-                  Schedule Guided Walkthrough
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

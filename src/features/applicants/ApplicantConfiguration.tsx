@@ -27,6 +27,7 @@ type ApplicantConfigurationData = {
 };
 
 const STORAGE_KEY = 'ats_applicant_configuration';
+const fieldClass = 'w-full rounded-lg border border-theme bg-theme-surface px-3 py-2 text-sm text-theme-ink outline-none focus:border-theme-primary';
 const PROFILE_UNIQUE_FIELD_OPTIONS = ['Email ID', 'Mobile Number', 'Passport Number', 'PAN Card Number'];
 const TALENT_BENCH_UNIQUE_FIELD_OPTIONS = ['Email', 'Passport Number', 'Pan Card Number'];
 

@@ -41,7 +41,7 @@ export const JsipExportConfirmModal: React.FC<JsipExportConfirmModalProps> = ({
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-['Outfit'] font-bold text-xl text-slate-900 dark:text-white">
+              <h2 className="font-display font-bold text-xl text-slate-900 dark:text-white">
                 Confirm Report Export
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-300">

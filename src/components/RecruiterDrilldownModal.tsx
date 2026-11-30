@@ -41,7 +41,7 @@ export const RecruiterDrilldownModal: React.FC<RecruiterDrilldownModalProps> = (
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="font-['Outfit'] font-bold text-xl sm:text-2xl text-slate-900 dark:text-white">
+                  <h2 className="font-display font-bold text-xl sm:text-2xl text-slate-900 dark:text-white">
                     {recruiter.name}
                   </h2>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-700 dark:text-teal-300">
@@ -76,7 +76,7 @@ export const RecruiterDrilldownModal: React.FC<RecruiterDrilldownModalProps> = (
               }`}
             >
               <span className="text-[10px] font-semibold uppercase text-slate-400 block">Submissions</span>
-              <span className="font-['Outfit'] text-2xl font-bold tabular-nums text-cyan-600 dark:text-cyan-400">
+              <span className="font-display text-2xl font-bold tabular-nums text-cyan-600 dark:text-cyan-400">
                 {submissions}
               </span>
             </button>
@@ -90,7 +90,7 @@ export const RecruiterDrilldownModal: React.FC<RecruiterDrilldownModalProps> = (
               }`}
             >
               <span className="text-[10px] font-semibold uppercase text-slate-400 block">Client Subs</span>
-              <span className="font-['Outfit'] text-2xl font-bold tabular-nums text-teal-600 dark:text-teal-400">
+              <span className="font-display text-2xl font-bold tabular-nums text-teal-600 dark:text-teal-400">
                 {clientSubmissions}
               </span>
             </button>
@@ -104,7 +104,7 @@ export const RecruiterDrilldownModal: React.FC<RecruiterDrilldownModalProps> = (
               }`}
             >
               <span className="text-[10px] font-semibold uppercase text-slate-400 block">Interviews</span>
-              <span className="font-['Outfit'] text-2xl font-bold tabular-nums text-sky-600 dark:text-sky-400">
+              <span className="font-display text-2xl font-bold tabular-nums text-sky-600 dark:text-sky-400">
                 {interviews}
               </span>
             </button>
@@ -118,14 +118,14 @@ export const RecruiterDrilldownModal: React.FC<RecruiterDrilldownModalProps> = (
               }`}
             >
               <span className="text-[10px] font-semibold uppercase text-slate-400 block">Hires</span>
-              <span className="font-['Outfit'] text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="font-display text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                 {hires}
               </span>
             </button>
 
             <div className="rounded-2xl border border-[#D8E3F1] bg-white p-3 dark:border-[#475569] dark:bg-[#1E293B]">
               <span className="block text-[10px] font-semibold uppercase text-slate-600 dark:text-slate-300">Conversion</span>
-              <span className="font-['Outfit'] text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
+              <span className="font-display text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
                 {conversionRate.toFixed(1)}%
               </span>
             </div>
@@ -135,7 +135,7 @@ export const RecruiterDrilldownModal: React.FC<RecruiterDrilldownModalProps> = (
         {/* Activity Feed / Entity Records */}
         <div className="p-6 sm:p-8 overflow-y-auto space-y-4 flex-1">
           <div className="flex items-center justify-between">
-            <h3 className="font-['Outfit'] font-bold text-base text-slate-900 dark:text-white">
+            <h3 className="font-display font-bold text-base text-slate-900 dark:text-white">
               Underlying Activity & Placement Records ({filteredActivities.length})
             </h3>
             {activeFilter !== 'all' && (

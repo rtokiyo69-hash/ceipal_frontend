@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   Search,
   Plus,
+  Bell,
   Sun,
   Moon,
   ChevronRight,
@@ -21,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { Logo } from '../common/Logo';
+import { ThemeCustomizer } from '../common/ThemeCustomizer';
 import type { AppRoute } from '../../store/appStore';
 import type { User } from '../../types';
 
@@ -37,9 +39,9 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ user, variant, onLogout, onOp
   const [isOpen, setIsOpen] = useState(false);
   const isRecruiter = variant === 'recruiter';
   const buttonClassName = isRecruiter
-    ? 'flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white'
-    : 'flex items-center gap-2 rounded-xl border border-[#D8E3F1] bg-white px-2.5 py-1.5 text-[#1E293B] transition-colors hover:bg-[#FFFFFF] dark:border-[#334155] dark:bg-[#1E293B] dark:text-white dark:hover:bg-[#475569]';
-  const menuItemClassName = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-[#1E293B] transition-colors hover:bg-[#FFFFFF] dark:text-white dark:hover:bg-[#475569]';
+    ? 'flex items-center gap-2 rounded-xl px-2 py-1 text-[#111827] hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-theme-primary dark:text-white dark:hover:bg-white/10 dark:focus-visible:outline-white cursor-pointer'
+    : 'flex items-center gap-2 rounded-xl border border-theme bg-white px-2.5 py-1.5 text-theme-ink transition-colors hover:bg-theme-surface-hover dark:border-[#334155] dark:bg-[#1E293B] dark:text-white dark:hover:bg-[#475569] cursor-pointer';
+  const menuItemClassName = 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-xs text-theme-ink transition-colors hover:bg-theme-surface-hover dark:text-white dark:hover:bg-[#475569] cursor-pointer';
 
   const openPanel = (panel: Exclude<AccountPanel, null>) => {
     setIsOpen(false);
@@ -56,8 +58,8 @@ const AccountMenu: React.FC<AccountMenuProps> = ({ user, variant, onLogout, onOp
         aria-haspopup="menu"
         aria-expanded={isOpen}
       >
-        <img src={user.avatar} alt="" className="h-7 w-7 rounded-full border border-white/60 object-cover" />
-        <span className={`max-w-32 truncate text-xs ${isRecruiter ? 'hidden sm:block' : 'hidden md:block'}`}>{user.name}</span>
+        <img src={user.avatar} alt="" className="h-7 w-7 rounded-full border border-slate-200 dark:border-white/60 object-cover" />
+        <span className={`max-w-32 truncate text-xs font-medium ${isRecruiter ? 'hidden sm:block' : 'hidden md:block'}`}>{user.name}</span>
       </button>
 
       {isOpen && (
@@ -258,6 +260,7 @@ export const TopBar: React.FC = () => {
     setGlobalSearch
   } = useAppStore();
 
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [quickCreateOpen, setQuickCreateOpen] = useState(false);
   const [accountPanel, setAccountPanel] = useState<AccountPanel>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -318,6 +321,8 @@ export const TopBar: React.FC = () => {
         return ['Requisitions', 'Requisition Workflows'];
       case 'settings':
         return ['Administration', 'Global Settings'];
+      case 'security':
+        return ['Administration', 'Security & Access'];
       case 'integrations':
         return ['Integrations', 'All Integrations'];
       case 'resume-search':
@@ -393,7 +398,7 @@ export const TopBar: React.FC = () => {
       { label: 'License Verification', route: 'license-verification' }
     ];
     return (
-      <header className="h-16 px-6 bg-white dark:bg-[#1E293B] border-b border-[#D8E3F1] dark:border-[#334155] flex items-center gap-4 z-20 shrink-0">
+      <header className="h-16 px-6 bg-[var(--theme-header-glass)] backdrop-blur-md border-b border-theme flex items-center gap-4 z-20 shrink-0">
         <nav aria-label="Integration modules" className="flex min-w-0 items-center gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <button
@@ -401,10 +406,10 @@ export const TopBar: React.FC = () => {
               type="button"
               onClick={() => navigate(tab.route)}
               aria-current={currentRoute === tab.route ? 'page' : undefined}
-              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+              className={`shrink-0 rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-150 cursor-pointer whitespace-nowrap ${
                 currentRoute === tab.route
-                  ? 'bg-[#2563EB] text-white'
-                  : 'text-[#475569] hover:bg-[#FFFFFF] hover:text-[#2563EB] dark:text-[#BFDBFE] dark:hover:bg-[#475569]'
+                  ? 'bg-theme-primary text-white shadow-xs'
+                  : 'text-theme-secondary hover:bg-theme-surface-hover hover:text-theme-ink dark:hover:text-theme-primary'
               }`}
             >
               {tab.label}
@@ -412,10 +417,27 @@ export const TopBar: React.FC = () => {
           ))}
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          <button type="button" onClick={() => setGlobalSearch(true)} className="rounded-lg p-2 text-[#64748B] hover:bg-[#FFFFFF]" aria-label="Search"><Search className="h-4 w-4" /></button>
-          <AccountMenu user={currentUser} variant="standard" onLogout={logout} onOpenPanel={setAccountPanel} />
+          <ThemeCustomizer variant="standard" />
+          <button
+            type="button"
+            onClick={() => setGlobalSearch(true)}
+            className="rounded-xl p-2 text-theme-muted hover:text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
+            aria-label="Search"
+          >
+            <Search className="h-4 w-4" />
+          </button>
+          {currentUser && (
+            <AccountMenu user={currentUser} variant="standard" onLogout={logout} onOpenPanel={setAccountPanel} />
+          )}
         </div>
-        <AccountDialog panel={accountPanel} user={currentUser} onClose={() => setAccountPanel(null)} onNavigate={(route) => { setAccountPanel(null); navigate(route); }} />
+        {currentUser && (
+          <AccountDialog
+            panel={accountPanel}
+            user={currentUser}
+            onClose={() => setAccountPanel(null)}
+            onNavigate={(route) => { setAccountPanel(null); navigate(route); }}
+          />
+        )}
       </header>
     );
   }
@@ -438,10 +460,24 @@ export const TopBar: React.FC = () => {
     };
 
     return (
-      <header className="h-[52px] px-3 sm:px-5 bg-[#2563EB] text-white flex items-center gap-3 sm:gap-6 z-20 shrink-0 shadow-sm">
+      <header
+        className={`h-[58px] px-4 sm:px-6 flex items-center gap-3 sm:gap-6 z-20 shrink-0 backdrop-blur-md ${
+          isDark
+            ? 'text-white border-b border-white/15'
+            : 'bg-white/95 text-[#111827] border-b border-theme shadow-2xs'
+        }`}
+        style={
+          isDark
+            ? {
+                background: 'linear-gradient(135deg, rgba(12, 20, 39, 0.94) 0%, rgba(24, 35, 59, 0.92) 100%)',
+                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)'
+              }
+            : undefined
+        }
+      >
         <button
           onClick={() => navigate('dashboard')}
-          className="flex items-center shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white rounded"
+          className="flex items-center shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-theme-primary dark:focus-visible:outline-white rounded-lg cursor-pointer"
           aria-label="ATS dashboard"
         >
           <Logo size="sm" />
@@ -453,13 +489,15 @@ export const TopBar: React.FC = () => {
               key={tab.route}
               onClick={() => navigate(tab.route)}
               aria-current={isTabActive(tab.route) ? 'page' : undefined}
-              whileHover={prefersReducedMotion ? undefined : { y: -1, scale: 1.01 }}
+              whileHover={prefersReducedMotion ? undefined : { y: -1 }}
               whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
-              transition={prefersReducedMotion ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 32, mass: 0.45 }}
-              className={`relative isolate px-2.5 sm:px-3 py-2 rounded-xl border border-transparent text-xs sm:text-[13px] whitespace-nowrap ${
+              transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.16, ease: 'easeOut' }}
+              className={`relative isolate px-3.5 py-2 rounded-xl border border-transparent text-xs sm:text-[13px] whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                 isTabActive(tab.route)
-                  ? 'font-semibold text-[#17345C]'
-                  : 'text-white/90 hover:bg-white/10 hover:text-white'
+                  ? 'font-semibold text-white'
+                  : isDark
+                    ? 'text-white/85 hover:bg-white/12 hover:text-white'
+                    : 'text-[#475569] hover:bg-slate-100 hover:text-[#111827]'
               }`}
             >
               {isTabActive(tab.route) && (
@@ -475,10 +513,14 @@ export const TopBar: React.FC = () => {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             onClick={() => setGlobalSearch(true)}
-            className="p-2 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+            className={`p-2 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 cursor-pointer ${
+              isDark
+                ? 'text-white/90 hover:text-white hover:bg-white/12 focus-visible:outline-white'
+                : 'text-[#475569] hover:text-[#111827] hover:bg-slate-100 focus-visible:outline-theme-primary'
+            }`}
             title="Search"
             aria-label="Search candidates, jobs, and clients"
           >
@@ -488,24 +530,68 @@ export const TopBar: React.FC = () => {
           <div className="relative">
             <button
               onClick={() => setQuickCreateOpen(!quickCreateOpen)}
-              className="p-2 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+              className={`transition-colors focus-visible:outline focus-visible:outline-2 cursor-pointer ${
+                isDark
+                  ? 'p-2 rounded-xl text-white/90 hover:text-white hover:bg-white/12 focus-visible:outline-white'
+                  : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#111111] hover:bg-[#2A2A2A] text-white text-xs font-semibold shadow-xs focus-visible:outline-theme-primary'
+              }`}
               title="Create"
               aria-label="Create"
               aria-expanded={quickCreateOpen}
             >
-              <Plus className="w-5 h-5" />
+              <Plus className={isDark ? 'w-5 h-5' : 'w-3.5 h-3.5 text-white'} />
+              {!isDark && <span className="hidden sm:inline">Create</span>}
             </button>
             {quickCreateOpen && (
-              <div className="absolute right-0 mt-2 w-48 bg-white text-[#1E293B] border border-[#D5DCE5] rounded shadow-lg py-1 z-50 text-xs">
-                <button onClick={() => { navigate('job-new'); setQuickCreateOpen(false); }} className="w-full px-3 py-2 text-left hover:bg-[#EEF5FC]">New Job Posting</button>
-                <button onClick={() => { navigate('applicant-new'); setQuickCreateOpen(false); }} className="w-full px-3 py-2 text-left hover:bg-[#EEF5FC]">Add Applicant</button>
+              <div className="glass-elevated absolute right-0 mt-2 w-52 text-theme-ink rounded-2xl py-1.5 z-50 text-xs">
+                <button
+                  onClick={() => { navigate('job-new'); setQuickCreateOpen(false); }}
+                  className="w-full px-3.5 py-2 text-left text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
+                >
+                  New Job Posting
+                </button>
+                <button
+                  onClick={() => { navigate('applicant-new'); setQuickCreateOpen(false); }}
+                  className="w-full px-3.5 py-2 text-left text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
+                >
+                  Add Applicant
+                </button>
               </div>
             )}
           </div>
 
+          <div className="relative">
+            <button
+              onClick={() => setNotificationsOpen(!notificationsOpen)}
+              className={`relative p-2 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 cursor-pointer ${
+                isDark
+                  ? 'text-white/90 hover:text-white hover:bg-white/12 focus-visible:outline-white'
+                  : 'text-[#475569] hover:text-[#111827] hover:bg-slate-100 focus-visible:outline-theme-primary'
+              }`}
+              title="Notifications"
+              aria-label="Notifications"
+              aria-expanded={notificationsOpen}
+            >
+              <Bell className="w-4 h-4" />
+              <span className={`absolute top-2 right-2 w-1.5 h-1.5 rounded-full ${isDark ? 'bg-blue-300' : 'bg-theme-primary'}`} />
+            </button>
+            {notificationsOpen && (
+              <div className="glass-elevated absolute right-0 mt-2 w-72 text-theme-ink rounded-2xl p-3.5 z-50">
+                <div className="text-xs font-semibold pb-2 border-b border-theme">Notifications</div>
+                <p className="text-xs text-theme-muted pt-3">You’re all caught up.</p>
+              </div>
+            )}
+          </div>
+
+          <ThemeCustomizer variant="recruiter" />
+
           <button
             onClick={toggleTheme}
-            className="p-2 rounded hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+            className={`p-2 rounded-xl transition-colors focus-visible:outline focus-visible:outline-2 cursor-pointer ${
+              isDark
+                ? 'text-white/90 hover:text-white hover:bg-white/12 focus-visible:outline-white'
+                : 'text-[#475569] hover:text-[#111827] hover:bg-slate-100 focus-visible:outline-theme-primary'
+            }`}
             title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
             aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
           >
@@ -530,17 +616,17 @@ export const TopBar: React.FC = () => {
   }
 
   return (
-    <header className="h-16 px-6 bg-white dark:bg-[#1E293B] border-b border-[#D8E3F1] dark:border-[#334155] flex items-center justify-between gap-6 z-20 shrink-0">
+    <header className="h-16 px-6 bg-[var(--theme-header-glass)] backdrop-blur-md border-b border-theme flex items-center justify-between gap-6 z-20 shrink-0">
       {/* Zone 1: Contextual breadcrumb trail */}
-      <div className="flex items-center gap-2 text-xs font-medium text-[#64748B] dark:text-[#BFDBFE] truncate">
+      <div className="flex items-center gap-2 text-xs font-medium text-theme-muted truncate">
         {breadcrumbs.map((crumb, idx) => (
           <React.Fragment key={idx}>
-            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#64748B] shrink-0" />}
+            {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-theme-muted shrink-0" />}
             <span
               className={
                 idx === breadcrumbs.length - 1
-                  ? 'text-[#1E293B] dark:text-[#FFFFFF] font-semibold truncate'
-                  : 'hover:text-[#1E293B] cursor-pointer transition-colors'
+                  ? 'text-theme-ink font-semibold truncate'
+                  : 'hover:text-theme-ink cursor-pointer transition-colors'
               }
             >
               {crumb}
@@ -550,15 +636,15 @@ export const TopBar: React.FC = () => {
       </div>
 
       {/* Zone 2: Global Search & Quick Actions */}
-      <div className="flex items-center gap-3">
-        {/* Global Search Pill (Off-white bg, Light Grey border, Charcoal text) */}
+      <div className="flex items-center gap-2.5">
+        {/* Global Search Bar */}
         <button
           onClick={() => setGlobalSearch(true)}
-          className="hidden md:flex items-center gap-2.5 px-3 py-1.5 bg-[#FFFFFF] dark:bg-[#475569] border border-[#D8E3F1] dark:border-[#334155] rounded-xl text-xs text-[#64748B] dark:text-[#BFDBFE] hover:border-[#2563EB] hover:bg-[#FFFFFF]/50 transition-colors w-64"
+          className="hidden md:flex items-center gap-2.5 px-3.5 py-2 bg-theme-surface dark:bg-theme-surface-elevated border border-theme rounded-xl text-xs text-theme-muted hover:border-theme-primary hover:text-theme-ink transition-all duration-150 w-64 cursor-pointer"
         >
-          <Search className="w-3.5 h-3.5 text-[#64748B]" />
+          <Search className="w-3.5 h-3.5 text-theme-muted shrink-0" />
           <span className="flex-1 text-left truncate">Search candidates, jobs, clients...</span>
-          <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-white dark:bg-[#2B243B] text-[#64748B] dark:text-[#FFFFFF] border border-[#D8E3F1] dark:border-[#475569] rounded">
+          <kbd className="hidden lg:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-theme-bg text-theme-muted border border-theme rounded-md">
             ⌘K
           </kbd>
         </button>
@@ -567,22 +653,22 @@ export const TopBar: React.FC = () => {
         <div className="relative">
           <button
             onClick={() => setQuickCreateOpen(!quickCreateOpen)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-xl shadow-xs shadow-[#2563EB]/25 transition-all whitespace-nowrap shrink-0"
+            className="btn-theme-action flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 text-white" />
             <span>Create</span>
           </button>
 
           {quickCreateOpen && (
-            <div className="absolute right-0 mt-2 w-52 bg-white dark:bg-[#1E293B] border border-[#D8E3F1] dark:border-[#334155] rounded-2xl shadow-xl py-1.5 z-50 text-xs">
+            <div className="glass-elevated absolute right-0 mt-2 w-56 rounded-2xl py-1.5 z-50 text-xs">
               <button
                 onClick={() => {
                   navigate('job-new');
                   setQuickCreateOpen(false);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#1E293B] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-[#475569] hover:text-[#1E293B] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
               >
-                <Briefcase className="w-4 h-4 text-[#1E293B]" />
+                <Briefcase className="w-4 h-4 text-theme-primary shrink-0" />
                 <span>New Job Posting</span>
               </button>
 
@@ -591,9 +677,9 @@ export const TopBar: React.FC = () => {
                   navigate('applicant-new');
                   setQuickCreateOpen(false);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#1E293B] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-[#475569] hover:text-[#1E293B] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
               >
-                <UserPlus className="w-4 h-4 text-[#8AC9A7]" />
+                <UserPlus className="w-4 h-4 text-emerald-500 shrink-0" />
                 <span>Add &amp; Parse Candidate</span>
               </button>
 
@@ -602,9 +688,9 @@ export const TopBar: React.FC = () => {
                   navigate('interviews');
                   setQuickCreateOpen(false);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#1E293B] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-[#475569] hover:text-[#1E293B] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
               >
-                <Calendar className="w-4 h-4 text-[#1E293B]" />
+                <Calendar className="w-4 h-4 text-theme-primary shrink-0" />
                 <span>Schedule Interview</span>
               </button>
 
@@ -613,28 +699,84 @@ export const TopBar: React.FC = () => {
                   navigate('clients');
                   setQuickCreateOpen(false);
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-left text-[#1E293B] dark:text-[#FFFFFF] hover:bg-[#FFFFFF] dark:hover:bg-[#475569] hover:text-[#1E293B] transition-colors"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-left text-theme-ink hover:bg-theme-surface-hover transition-colors cursor-pointer"
               >
-                <Building2 className="w-4 h-4 text-[#1E293B]" />
+                <Building2 className="w-4 h-4 text-theme-primary shrink-0" />
                 <span>Add Enterprise Client</span>
               </button>
             </div>
           )}
         </div>
 
-        {/* Theme Toggle (Light/Dark) */}
+        {/* Notification Bell */}
+        <div className="relative">
+          <button
+            onClick={() => setNotificationsOpen(!notificationsOpen)}
+            className="relative p-2 text-theme-muted hover:text-theme-ink rounded-xl hover:bg-theme-surface-hover transition-colors border border-transparent hover:border-theme cursor-pointer"
+            title="Notifications"
+          >
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-theme-primary rounded-full" />
+          </button>
+
+          {notificationsOpen && (
+            <div className="glass-elevated absolute right-0 mt-2 w-80 rounded-2xl p-3.5 z-50">
+              <div className="flex items-center justify-between pb-2.5 border-b border-theme">
+                <span className="text-xs font-semibold text-theme-ink">Live Activity Alerts</span>
+                <span className="text-[11px] font-mono font-semibold text-theme-primary dark:text-blue-300">
+                  3 Unread
+                </span>
+              </div>
+              <div className="divide-y divide-[var(--theme-border-subtle)] max-h-72 overflow-y-auto">
+                <div className="py-2.5">
+                  <div className="text-xs font-medium text-theme-ink">
+                    Round 2 Confirmed: Ananya Deshmukh
+                  </div>
+                  <div className="text-[11px] text-theme-secondary mt-0.5">
+                    CloudScale VP confirmed 2:00 PM PST session.
+                  </div>
+                  <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 mt-1 font-semibold">12m ago</div>
+                </div>
+
+                <div className="py-2.5">
+                  <div className="text-xs font-medium text-theme-ink">
+                    Offer Letter Released: Devon Sterling
+                  </div>
+                  <div className="text-[11px] text-theme-secondary mt-0.5">
+                    FinEdge Capital extended formal offer ($165k).
+                  </div>
+                  <div className="text-[10px] font-mono text-theme-muted mt-1 font-semibold">1h ago</div>
+                </div>
+
+                <div className="py-2.5">
+                  <div className="text-xs font-medium text-theme-ink">
+                    Submission Approval Needed
+                  </div>
+                  <div className="text-[11px] text-theme-secondary mt-0.5">
+                    Nora Al-Mansoor submitted to NovaPay Systems.
+                  </div>
+                  <div className="text-[10px] font-mono text-theme-muted mt-1 font-semibold">3h ago</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Theme Customizer & Mode Toggle */}
+        <ThemeCustomizer variant="standard" />
+
         <button
           onClick={toggleTheme}
-          className="p-2 text-[#64748B] dark:text-[#BFDBFE] hover:text-[#1E293B] dark:hover:text-[#FFFFFF] rounded-xl hover:bg-[#FFFFFF] dark:hover:bg-[#475569] transition-colors border border-transparent hover:border-[#D8E3F1]"
+          className="p-2 text-theme-muted hover:text-theme-ink rounded-xl hover:bg-theme-surface-hover transition-colors border border-transparent hover:border-theme cursor-pointer"
           title={isDark ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
         >
-          {isDark ? <Sun className="w-4 h-4 text-[#1E293B]" /> : <Moon className="w-4 h-4 text-[#1E293B]" />}
+          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
 
-        {/* Role badge */}
-        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-[#FFFFFF] dark:bg-[#475569] rounded-xl border border-[#D8E3F1] dark:border-[#475569] text-[11px] font-mono font-semibold text-[#1E293B] dark:text-[#FFFFFF]">
-          <Sparkles className="w-3 h-3 text-[#1E293B]" />
-          <span className="uppercase">{currentUser?.role?.replace('_', ' ') || 'RECRUITER'}</span>
+        {/* Role indicator */}
+        <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 dark:bg-theme-primary-subtle rounded-xl border border-theme text-[11px] font-semibold text-theme-ink dark:text-blue-300">
+          <Sparkles className="w-3 h-3 shrink-0 text-theme-primary dark:text-blue-300" />
+          <span className="capitalize">{currentUser?.role?.replace('_', ' ') || 'Recruiter'}</span>
         </div>
         {currentUser && (
           <AccountMenu

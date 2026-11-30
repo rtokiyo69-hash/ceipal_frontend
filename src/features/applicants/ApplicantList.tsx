@@ -1064,7 +1064,7 @@ export const ApplicantList: React.FC = () => {
             </th>
           ) : (
             <>
-              <th className="sticky top-0 z-20 w-10 bg-[#FFFFFF] px-2 py-3 shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155]" />
+              <th className="sticky top-0 z-20 w-10 bg-[#FFFFFF] px-2 py-3 text-center shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155]"><Star className="mx-auto h-3.5 w-3.5" /></th>
               <th className="sticky top-0 z-20 w-10 bg-[#FFFFFF] px-2 py-3 shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155]" />
             </>
           )}
@@ -1203,9 +1203,10 @@ export const ApplicantList: React.FC = () => {
               </th>
             );
           })}
+          <th className="sticky top-0 z-20 bg-[#FFFFFF] px-3 py-3 text-right shadow-[inset_0_-1px_0_#D8E3F1] dark:bg-[#1E293B] dark:shadow-[inset_0_-1px_0_#334155] dark:text-slate-200">Actions</th>
         </tr></thead>
         <tbody className="divide-y divide-[#F1F5F9] dark:divide-[#334155]">
-          {filteredApplicants.length === 0 ? <tr><td colSpan={3 + visibleColumns.length} className="p-10 text-center text-xs text-[#64748B]">No applicants match these filters. Try a different search or clear filters.</td></tr> : visibleApplicants.map((a) => {
+          {filteredApplicants.length === 0 ? <tr><td colSpan={4 + visibleColumns.length} className="p-10 text-center text-xs text-[#64748B]">No applicants match these filters. Try a different search or clear filters.</td></tr> : visibleApplicants.map((a) => {
             const missingDetails = getMissingApplicantDetails(a);
             const rowSubmissions = getSubmissionsForApplicant(a);
             const associatedJobTitle = a.assignedJobTitle || rowSubmissions[0]?.jobTitle || '';
@@ -1261,8 +1262,9 @@ export const ApplicantList: React.FC = () => {
               {Boolean((a.notes && a.notes.length > 0) || a.applicantRemarks || a.customFields?.notes) && <button type="button" title={`View applicant notes (${(a.notes?.length || 0) + (a.applicantRemarks ? 1 : 0)})`} aria-label={`View ${a.name} notes`} onClick={() => { setNotesDrawerApplicant(a); setNotesHistoryOpen(true); }} className="inline-flex items-center text-[#E69A19] hover:text-[#C57C0A]"><FileText className="h-4 w-4" /></button>}
             </div></td>
             {visibleColumns.map((column) => <td key={column} className="whitespace-nowrap px-3 py-3 text-[#334155] dark:text-[#FFFFFF]">{renderApplicantColumn(column, a)}</td>)}
+            <td className="px-3 py-3"><div className="flex items-center justify-end gap-1"><button onClick={() => setQuickResumePreview(a)} title="Quick resume preview" className="rounded-md p-1.5 text-[#64748B] hover:bg-[#FFFFFF] hover:text-[#1E293B]"><Eye className="h-4 w-4" /></button><button onClick={() => navigate('applicant-detail', a.id)} className="rounded-md px-2 py-1.5 font-semibold text-[#1E293B] hover:bg-[#FFFFFF] dark:hover:bg-[#475569]">Open dossier</button></div></td>
           </tr>
-          {isExpanded && <tr className="bg-white dark:bg-[#1E293B]"><td colSpan={3 + visibleColumns.length} className="px-5 py-3">
+          {isExpanded && <tr className="bg-white dark:bg-[#1E293B]"><td colSpan={4 + visibleColumns.length} className="px-5 py-3">
             {hasSubmission ? <div className="overflow-hidden rounded-md border border-[#D8E3F1] dark:border-[#334155]">
               <div className="flex flex-wrap items-center gap-3 border-b border-[#E2E8F0] px-4 py-2.5 dark:border-[#334155]">
                 <span className="rounded-full bg-[#3B82F6] px-3 py-1 text-xs font-semibold text-white">{hasSubmission ? 'Submissions' : 'Pipeline'} <span className="ml-1 rounded-full bg-white/20 px-1.5">{indicatorCount}</span></span>

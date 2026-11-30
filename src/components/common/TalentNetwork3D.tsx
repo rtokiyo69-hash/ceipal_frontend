@@ -121,7 +121,7 @@ export const TalentNetwork3D: React.FC<TalentNetwork3DProps> = ({
       ctx.fillText(score, 38, 60);
 
       ctx.fillStyle = '#818CF8';
-      ctx.font = 'bold 16px "DM Sans", sans-serif';
+      ctx.font = 'bold 16px "Plus Jakarta Sans", sans-serif';
       ctx.fillText('MATCH INDEX', 90, 58);
 
       // Name & Role
@@ -130,7 +130,7 @@ export const TalentNetwork3D: React.FC<TalentNetwork3DProps> = ({
       ctx.fillText(name, 28, 130);
 
       ctx.fillStyle = '#64748B';
-      ctx.font = '18px "DM Sans", sans-serif';
+      ctx.font = '18px "Plus Jakarta Sans", sans-serif';
       ctx.fillText(role, 28, 165);
 
       // Skill Badges
@@ -153,7 +153,7 @@ export const TalentNetwork3D: React.FC<TalentNetwork3DProps> = ({
 
       // Verification Line
       ctx.fillStyle = '#10B981';
-      ctx.font = '15px "DM Sans", sans-serif';
+      ctx.font = '15px "Plus Jakarta Sans", sans-serif';
       ctx.fillText('✓ Verified Talent Credentials · ATS ID', 28, 310);
 
       const tex = new THREE.CanvasTexture(cv);

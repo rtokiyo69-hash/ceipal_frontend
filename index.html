@@ -11,7 +11,53 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var legacy = {
+            indigo: 'midnight-blue',
+            emerald: 'emerald-enterprise',
+            teal: 'arctic-teal',
+            violet: 'aurora-gradient'
+          };
+          var valid = {
+            'midnight-blue': true,
+            'emerald-enterprise': true,
+            'arctic-teal': true,
+            'aurora-gradient': true,
+            'crimson-noir': true,
+            'obsidian-silver': true,
+            'golden-amber': true
+          };
+          var storedGlobalId = localStorage.getItem('talent_theme_palette');
+          var themeId = storedGlobalId || 'midnight-blue';
+          var isDark = localStorage.getItem('talent_theme_mode') === 'dark';
+          var globalUpdatedAt = Number(localStorage.getItem('talent_theme_updated_at') || '0') || 0;
+          var rawUser = localStorage.getItem('talentember_current_user');
+          if (rawUser) {
+            var user = JSON.parse(rawUser);
+            if (user && user.id) {
+              var userPrefRaw = localStorage.getItem('talent_theme_user_' + user.id);
+              if (userPrefRaw) {
+                var userPref = JSON.parse(userPrefRaw);
+                var userUpdatedAt = Number((userPref && userPref.updatedAt) || 0) || 0;
+                if (!storedGlobalId || userUpdatedAt > globalUpdatedAt) {
+                  if (userPref && userPref.themeId) themeId = userPref.themeId;
+                  if (userPref && typeof userPref.isDark === 'boolean') isDark = userPref.isDark;
+                }
+              }
+            }
+          }
+          themeId = legacy[themeId] || (valid[themeId] ? themeId : 'midnight-blue');
+          document.documentElement.setAttribute('data-theme', themeId);
+          if (isDark) document.documentElement.classList.add('dark');
+          else document.documentElement.classList.remove('dark');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'midnight-blue');
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

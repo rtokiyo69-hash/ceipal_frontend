@@ -5,7 +5,9 @@
 
 import React, { useEffect } from 'react';
 import { useAppStore } from './store/appStore';
+import { applyThemeToDocument } from './theme/themes';
 import { LoginPage } from './features/auth/LoginPage';
+import { LandingPage } from './features/landing/LandingPage';
 import { Sidebar } from './components/navigation/Sidebar';
 import { TopBar } from './components/navigation/TopBar';
 import { GlobalSearchModal } from './components/common/GlobalSearchModal';
@@ -41,7 +43,7 @@ import { OrganizationAdmin } from './features/admin/OrganizationAdmin';
 import { SecurityAdmin } from './features/admin/security/SecurityAdmin';
 
 export default function App() {
-  const { currentRoute, selectedId, isAuthenticated, isDark, currentUser } = useAppStore();
+  const { currentRoute, selectedId, isAuthenticated, isDark, themePalette, currentUser } = useAppStore();
   const isRecruiter = currentUser?.role === 'recruiter';
   const isRecruiterFullBleed = isRecruiter && (currentRoute === 'applicant-detail' || currentRoute === 'job-detail');
   const isAdminModuleView =
@@ -66,15 +68,16 @@ export default function App() {
   const useBlueClayTheme = isAuthenticated;
 
   useEffect(() => {
-    if (isDark) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  }, [isDark]);
+    applyThemeToDocument(themePalette, isDark, false);
+  }, [themePalette, isDark, currentRoute, isAuthenticated]);
 
-  // Open the sign-in screen for both the login route and legacy landing links.
-  if (currentRoute === 'login' || currentRoute === 'landing') {
+  // Render the public landing page on the landing route
+  if (currentRoute === 'landing') {
+    return <LandingPage />;
+  }
+
+  // Open the sign-in screen for the login route
+  if (currentRoute === 'login') {
     return <LoginPage />;
   }
 
@@ -173,7 +176,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app-shell flex h-screen w-screen overflow-hidden bg-[#FFFFFF] dark:bg-[#1E40AF] text-[#1E293B] dark:text-[#FFFFFF] ${isRecruiter ? 'recruiter-shell' : ''} ${useBlueClayTheme ? 'blue-clay-theme' : ''}`}>
+    <div className={`app-shell flex h-screen w-screen overflow-hidden bg-theme-surface dark:bg-theme-bg text-theme-ink ${isRecruiter ? 'recruiter-shell' : ''} ${useBlueClayTheme ? 'blue-clay-theme' : ''}`}>
       {!isRecruiter && <Sidebar />}
 
       {/* Main Workspace Frame */}
