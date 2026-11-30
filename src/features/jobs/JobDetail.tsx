@@ -5598,7 +5598,7 @@ export const JobDetail: React.FC = () => {
 
             <div id="job-print-content" className="job-print-content min-h-0 space-y-6 overflow-y-auto p-6">
               <article className="job-print-page">
-                <img className="job-print-logo" src="/assets/job-posting-logo.png" alt="Ampcus Tech" />
+                <img className="job-print-logo" src="/assets/vista-logo.png" alt="VISTA" />
                 {printableJobSections.slice(0, 3).map((section) => (
                   <section
                     key={section.title}
