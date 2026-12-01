@@ -25,6 +25,8 @@ import {
   INITIAL_TASKS,
   INITIAL_ACTIVITIES
 } from './mockData';
+import { reportAppError } from './errorReporting';
+import { readJson, removeStorageItem, writeJson } from './storage';
 
 const STORAGE_KEYS = {
   USERS: 'talentember_users',
@@ -42,22 +44,18 @@ const STORAGE_KEYS = {
 };
 
 function getStorage<T>(key: string, defaultValue: T): T {
-  try {
-    const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : defaultValue;
-  } catch {
-    return defaultValue;
-  }
+  return readJson(key, defaultValue);
 }
 
 function setStorage<T>(key: string, value: T): void {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
-    if (key === STORAGE_KEYS.SUBMISSIONS && typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('ats:submissions-changed', { detail: value }));
-    }
-  } catch (e) {
-    console.error('Storage error:', e);
+    writeJson(key, value);
+  } catch (error) {
+    reportAppError(error, `Saving application data "${key}"`, 'Could not save your changes. Check browser storage and try again.');
+    throw error;
+  }
+  if (key === STORAGE_KEYS.SUBMISSIONS && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('ats:submissions-changed', { detail: value }));
   }
 }
 
@@ -89,9 +87,9 @@ function nextApplicantId(applicants: Applicant[]): string {
 // Simulates network delay (100-250ms)
 const delay = (ms = 150) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function openJobDocumentDatabase(): Promise<IDBDatabase> {
+function openDocumentDatabase(name: string): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open('talentember-job-documents', 1);
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => {
       request.result.createObjectStore('documents', { keyPath: 'id' });
     };
@@ -103,7 +101,7 @@ function openJobDocumentDatabase(): Promise<IDBDatabase> {
 function saveJobDocuments(files: File[]): Promise<JobDocument[]> {
   if (files.length === 0) return Promise.resolve([]);
 
-  return openJobDocumentDatabase().then((database) => new Promise((resolve, reject) => {
+  return openDocumentDatabase('talentember-job-documents').then((database) => new Promise((resolve, reject) => {
     const transaction = database.transaction('documents', 'readwrite');
     const documents = files.map((file) => ({
       id: `jobdoc-${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -129,24 +127,13 @@ function saveJobDocuments(files: File[]): Promise<JobDocument[]> {
   }));
 }
 
-function openApplicantDocumentDatabase(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('talentember-applicant-documents', 1);
-    request.onupgradeneeded = () => {
-      request.result.createObjectStore('documents', { keyPath: 'id' });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error('Unable to open applicant document storage.'));
-  });
-}
-
 function saveApplicantDocuments(
   applicantId: string,
   files: File[]
 ): Promise<NonNullable<Applicant['documents']>> {
   if (files.length === 0) return Promise.resolve([]);
 
-  return openApplicantDocumentDatabase().then((database) => new Promise((resolve, reject) => {
+  return openDocumentDatabase('talentember-applicant-documents').then((database) => new Promise((resolve, reject) => {
     const transaction = database.transaction('documents', 'readwrite');
     const documents = files.map((file) => {
       const fileId = `appdoc-${applicantId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -259,7 +246,7 @@ export const ApiService = {
   },
 
   async getJobDocument(id: string): Promise<Blob | undefined> {
-    const database = await openJobDocumentDatabase();
+    const database = await openDocumentDatabase('talentember-job-documents');
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('documents', 'readonly');
       const request = transaction.objectStore('documents').get(id);
@@ -460,7 +447,7 @@ export const ApiService = {
   },
 
   async getApplicantDocument(fileId: string): Promise<Blob | undefined> {
-    const database = await openApplicantDocumentDatabase();
+    const database = await openDocumentDatabase('talentember-applicant-documents');
     return new Promise((resolve, reject) => {
       const transaction = database.transaction('documents', 'readonly');
       const request = transaction.objectStore('documents').get(fileId);
@@ -843,6 +830,11 @@ export const ApiService = {
 
   // Reset to initial mock data
   resetAllData(): void {
-    Object.values(STORAGE_KEYS).forEach((k) => localStorage.removeItem(k));
+    try {
+      Object.values(STORAGE_KEYS).forEach(removeStorageItem);
+    } catch (error) {
+      reportAppError(error, 'Resetting local application data', 'Could not reset the saved application data.');
+      throw error;
+    }
   }
 };

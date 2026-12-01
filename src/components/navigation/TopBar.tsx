@@ -398,7 +398,7 @@ export const TopBar: React.FC = () => {
       { label: 'License Verification', route: 'license-verification' }
     ];
     return (
-      <header className="h-16 px-6 bg-[var(--theme-header-glass)] backdrop-blur-md border-b border-theme flex items-center gap-4 z-20 shrink-0">
+      <header className="h-16 px-6 bg-[var(--theme-header-glass)] backdrop-blur-md border-b border-theme flex items-center gap-4 z-50 shrink-0">
         <nav aria-label="Integration modules" className="flex min-w-0 items-center gap-1 overflow-x-auto">
           {tabs.map((tab) => (
             <button
@@ -461,7 +461,7 @@ export const TopBar: React.FC = () => {
 
     return (
       <header
-        className={`h-[58px] px-4 sm:px-6 flex items-center gap-3 sm:gap-6 z-20 shrink-0 backdrop-blur-md ${
+        className={`h-[58px] px-4 sm:px-6 flex items-center gap-3 sm:gap-6 z-50 shrink-0 backdrop-blur-md ${
           isDark
             ? 'text-white border-b border-white/15'
             : 'bg-white/95 text-[#111827] border-b border-theme shadow-2xs'
@@ -616,7 +616,7 @@ export const TopBar: React.FC = () => {
   }
 
   return (
-    <header className="h-16 px-6 bg-[var(--theme-header-glass)] backdrop-blur-md border-b border-theme flex items-center justify-between gap-6 z-20 shrink-0">
+    <header className="h-16 px-6 bg-[var(--theme-header-glass)] backdrop-blur-md border-b border-theme flex items-center justify-between gap-6 z-50 shrink-0">
       {/* Zone 1: Contextual breadcrumb trail */}
       <div className="flex items-center gap-2 text-xs font-medium text-theme-muted truncate">
         {breadcrumbs.map((crumb, idx) => (

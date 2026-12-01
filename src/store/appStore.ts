@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import { User, UserRole } from '../types';
 import { ApiService } from '../services/api';
 import { INITIAL_USERS } from '../services/mockData';
@@ -13,6 +13,10 @@ import {
   normalizeThemeId,
   saveThemePreference
 } from '../theme/themes';
+
+import { appConfig } from '../config/env';
+import { reportAppError } from '../services/errorReporting';
+import { readJson, removeStorageItem, writeJson, writeStorageItem } from '../services/storage';
 
 export type { ThemeId, ThemePalette };
 
@@ -95,30 +99,21 @@ function parseInitialUrlState(): { route?: AppRoute; id?: string } {
       return { route, id };
     }
   } catch (e) {
-    console.error('URL parse error:', e);
+    reportAppError(e, 'Parsing the initial URL');
   }
   return {};
 }
 
 const initialUrlState = parseInitialUrlState();
 
-let initialUser: User | null = null;
-let initialAuth = false;
-if (typeof localStorage !== 'undefined') {
+let initialUser: User | null = readJson<User | null>('talentember_current_user', null);
+let initialAuth = initialUser !== null;
+if (initialUser && (initialUser.role as string) === 'super_admin') {
+  initialUser = { ...initialUser, role: 'admin' };
   try {
-    const savedUser = localStorage.getItem('talentember_current_user');
-    if (savedUser) {
-      const parsedUser = JSON.parse(savedUser) as User;
-      if ((parsedUser.role as string) === 'super_admin') {
-        initialUser = { ...parsedUser, role: 'admin' };
-        localStorage.setItem('talentember_current_user', JSON.stringify(initialUser));
-      } else {
-        initialUser = parsedUser;
-      }
-      initialAuth = true;
-    }
-  } catch (e) {
-    console.error('Storage parse error:', e);
+    writeJson('talentember_current_user', initialUser);
+  } catch (error) {
+    reportAppError(error, 'Migrating the saved user role');
   }
 }
 
@@ -126,7 +121,11 @@ if (typeof localStorage !== 'undefined') {
 if (initialUrlState.route && initialUrlState.route !== 'landing' && initialUrlState.route !== 'login' && !initialAuth) {
   initialAuth = true;
   initialUser = INITIAL_USERS[2]; // Priya Sharma (Lead Recruiter)
-  ApiService.setCurrentUser(INITIAL_USERS[2]);
+  try {
+    ApiService.setCurrentUser(INITIAL_USERS[2]);
+  } catch (error) {
+    reportAppError(error, 'Saving the linked user session');
+  }
 }
 
 const initialThemePref = getSavedThemePreference(initialUser?.id);
@@ -146,12 +145,13 @@ let globalState: AppState = {
 
 export function getJobDetailUrl(jobId: string): string {
   if (typeof window !== 'undefined') {
-    const url = new URL(window.location.origin + window.location.pathname);
+    const url = new URL(appConfig.appUrl || window.location.href);
     url.searchParams.set('route', 'job-detail');
     url.searchParams.set('id', jobId);
     return url.toString();
   }
-  return `?route=job-detail&id=${jobId}`;
+  const params = new URLSearchParams({ route: 'job-detail', id: jobId });
+  return `?${params.toString()}`;
 }
 
 // Track whether the user explicitly changed theme/mode in this session (e.g. on Landing or Login)
@@ -162,8 +162,32 @@ applyThemeToDocument(initialThemePref.themeId, initialThemePref.isDark, false);
 
 const listeners = new Set<() => void>();
 
-function notify() {
+function updateState(patch: Partial<AppState>) {
+  globalState = { ...globalState, ...patch };
   listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function getSnapshot() {
+  return globalState;
+}
+
+function updateRouteHistory(route: AppRoute, id?: string) {
+  if (typeof window === 'undefined') return;
+  try {
+    const url = new URL(window.location.href);
+    if (route === 'landing') url.searchParams.delete('route');
+    else url.searchParams.set('route', route);
+    if (id && route !== 'landing' && route !== 'login') url.searchParams.set('id', id);
+    else url.searchParams.delete('id');
+    window.history.pushState({}, '', url.toString());
+  } catch (error) {
+    reportAppError(error, 'Updating the browser route');
+  }
 }
 
 if (typeof window !== 'undefined') {
@@ -171,14 +195,13 @@ if (typeof window !== 'undefined') {
     const params = new URLSearchParams(window.location.search);
     const r = (params.get('route') as AppRoute) || 'landing';
     const id = params.get('id') || undefined;
-    globalState.currentRoute = r;
-    globalState.selectedId = id;
+    const updates: Partial<AppState> = { currentRoute: r, selectedId: id };
     if (r !== 'login' && r !== 'landing' && !globalState.isAuthenticated) {
-      globalState.isAuthenticated = true;
-      globalState.currentUser = INITIAL_USERS[2];
+      updates.isAuthenticated = true;
+      updates.currentUser = INITIAL_USERS[2];
     }
     applyThemeToDocument(globalState.themePalette, globalState.isDark, false);
-    notify();
+    updateState(updates);
   });
 
   // Synchronize theme & appearance mode across tabs
@@ -193,117 +216,72 @@ if (typeof window !== 'undefined') {
         synced.themeId !== globalState.themePalette ||
         synced.isDark !== globalState.isDark
       ) {
-        globalState.themePalette = synced.themeId;
-        globalState.isDark = synced.isDark;
         applyThemeToDocument(synced.themeId, synced.isDark, true);
-        notify();
+        updateState({ themePalette: synced.themeId, isDark: synced.isDark });
       }
     }
   });
 }
 
 export function useAppStore() {
-  const [, setTick] = useState(0);
-
-  useEffect(() => {
-    const listener = () => setTick((t) => t + 1);
-    listeners.add(listener);
-    return () => {
-      listeners.delete(listener);
-    };
-  }, []);
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   const navigate = (route: AppRoute, id?: string) => {
-    globalState.currentRoute = route;
-    globalState.selectedId = id;
+    updateState({ currentRoute: route, selectedId: id });
+    updateRouteHistory(route, id);
     if (typeof window !== 'undefined') {
-      try {
-        const newUrl = new URL(window.location.href);
-        if (route === 'landing') {
-          newUrl.searchParams.delete('route');
-          newUrl.searchParams.delete('id');
-        } else if (route === 'login') {
-          newUrl.searchParams.set('route', 'login');
-          newUrl.searchParams.delete('id');
-        } else {
-          newUrl.searchParams.set('route', route);
-          if (id) {
-            newUrl.searchParams.set('id', id);
-          } else {
-            newUrl.searchParams.delete('id');
-          }
-        }
-        window.history.pushState({}, '', newUrl.toString());
-      } catch (e) {
-        console.error('URL history push error:', e);
-      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    notify();
   };
 
   const loginAs = (role: UserRole) => {
     const user = INITIAL_USERS.find((u) => u.role === role) || INITIAL_USERS[2];
-    globalState.currentUser = user;
-    globalState.isAuthenticated = true;
     try {
-      localStorage.setItem('talentember_current_user', JSON.stringify(user));
-      localStorage.setItem('talentember_authenticated', 'true');
-    } catch (e) {
-      console.error(e);
+      writeJson('talentember_current_user', user);
+      writeStorageItem('talentember_authenticated', 'true');
+    } catch (error) {
+      reportAppError(error, 'Saving the user session');
     }
 
     // Preserve the theme selected on Landing/Login (or any newer global selection) and sync it to this user
     const resolvedThemePref = hasSessionThemeSelection
       ? { themeId: globalState.themePalette, isDark: globalState.isDark }
       : getSavedThemePreference(user.id);
-    globalState.themePalette = resolvedThemePref.themeId;
-    globalState.isDark = resolvedThemePref.isDark;
     applyThemeToDocument(resolvedThemePref.themeId, resolvedThemePref.isDark, false);
     saveThemePreference(resolvedThemePref, user.id);
 
-    ApiService.setCurrentUser(user);
-    globalState.currentRoute = 'dashboard';
-    if (typeof window !== 'undefined') {
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.set('route', 'dashboard');
-      newUrl.searchParams.delete('id');
-      window.history.pushState({}, '', newUrl.toString());
+    try {
+      ApiService.setCurrentUser(user);
+    } catch (error) {
+      reportAppError(error, 'Synchronizing the user session with the API service');
     }
-    notify();
+    updateState({ currentUser: user, isAuthenticated: true, currentRoute: 'dashboard', selectedId: undefined,
+      themePalette: resolvedThemePref.themeId, isDark: resolvedThemePref.isDark });
+    updateRouteHistory('dashboard');
   };
 
   const logout = () => {
-    globalState.currentUser = null;
-    globalState.isAuthenticated = false;
-    globalState.currentRoute = 'login';
     try {
-      localStorage.removeItem('talentember_current_user');
-      localStorage.removeItem('talentember_authenticated');
-    } catch (e) {
-      console.error(e);
+      removeStorageItem('talentember_current_user');
+      removeStorageItem('talentember_authenticated');
+    } catch (error) {
+      reportAppError(error, 'Clearing the user session');
     }
     applyThemeToDocument(globalState.themePalette, globalState.isDark, false);
     saveThemePreference({ themeId: globalState.themePalette, isDark: globalState.isDark }, null);
-    if (typeof window !== 'undefined') {
-      const newUrl = new URL(window.location.href);
-      newUrl.searchParams.set('route', 'login');
-      newUrl.searchParams.delete('id');
-      window.history.pushState({}, '', newUrl.toString());
-    }
-    notify();
+    updateState({ currentUser: null, isAuthenticated: false, currentRoute: 'login', selectedId: undefined });
+    updateRouteHistory('login');
   };
 
   const setThemeMode = (isDark: boolean) => {
     if (globalState.isDark === isDark) return;
     hasSessionThemeSelection = true;
-    globalState.isDark = isDark;
     applyThemeToDocument(globalState.themePalette, isDark, true);
     saveThemePreference(
       { themeId: globalState.themePalette, isDark },
       globalState.currentUser?.id
     );
-    notify();
+    updateState({ isDark });
   };
 
   const toggleTheme = () => {
@@ -313,49 +291,42 @@ export function useAppStore() {
   const setThemePalette = (palette: ThemeId) => {
     const normalized = normalizeThemeId(palette);
     hasSessionThemeSelection = true;
-    globalState.themePalette = normalized;
     applyThemeToDocument(normalized, globalState.isDark, true);
     saveThemePreference(
       { themeId: normalized, isDark: globalState.isDark },
       globalState.currentUser?.id
     );
-    notify();
+    updateState({ themePalette: normalized });
   };
 
   const resetTheme = () => {
     hasSessionThemeSelection = true;
-    globalState.themePalette = DEFAULT_THEME_ID;
-    globalState.isDark = DEFAULT_DARK_MODE;
     applyThemeToDocument(DEFAULT_THEME_ID, DEFAULT_DARK_MODE, true);
     saveThemePreference(
       { themeId: DEFAULT_THEME_ID, isDark: DEFAULT_DARK_MODE },
       globalState.currentUser?.id
     );
-    notify();
+    updateState({ themePalette: DEFAULT_THEME_ID, isDark: DEFAULT_DARK_MODE });
   };
 
   const setGlobalSearch = (open: boolean) => {
-    globalState.searchOpen = open;
-    notify();
+    updateState({ searchOpen: open });
   };
 
   const setQuickCreate = (open: boolean) => {
-    globalState.quickCreateOpen = open;
-    notify();
+    updateState({ quickCreateOpen: open });
   };
 
   const setNotifications = (open: boolean) => {
-    globalState.notificationsOpen = open;
-    notify();
+    updateState({ notificationsOpen: open });
   };
 
   const setLoginRole = (role: UserRole) => {
-    globalState.selectedRoleForLogin = role;
-    notify();
+    updateState({ selectedRoleForLogin: role });
   };
 
   return {
-    ...globalState,
+    ...state,
     navigate,
     loginAs,
     logout,
